@@ -135,6 +135,15 @@
                     </div>
                 </div>
 
+                <!-- Best Score Pill -->
+                <div class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center gap-1.5" title="All-time best span (since first session)">
+                    <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                    </svg>
+                    <span class="text-xs text-amber-300/70 font-medium hidden sm:inline">Best:</span>
+                    <span id="hud-best-score" class="font-mono font-bold text-amber-300 text-sm sm:text-base">–</span>
+                </div>
+
                 <!-- History Drawer Button -->
                 <button id="open-history-btn" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer" title="7-Day Session History">
                     <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -207,6 +216,14 @@
                         Test Voice
                     </button>
 
+                    <!-- Auto-Mic Toggle (auto-starts mic on recall phase) -->
+                    <button id="toggle-automic-btn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25 cursor-pointer" title="Auto-start microphone when it's your turn to recall">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clip-rule="evenodd" />
+                        </svg>
+                        <span id="automic-status-text">Mic: Auto</span>
+                    </button>
+
                     <!-- Display Mode Toggle (Audio + Visual vs Audio Only) -->
                     <button id="toggle-blind-btn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700/80 cursor-pointer" title="Switch between Visual+Audio and Audio-Only mode">
                         <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -233,6 +250,17 @@
                     <span id="start-mode-summary" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/20">
                         Digits Only • Forward Order
                     </span>
+                </div>
+                <!-- All-time best score banner on the start screen -->
+                <div id="start-best-banner" class="hidden flex items-center justify-center gap-2 pt-1">
+                    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-amber-500/10 border border-amber-500/25">
+                        <svg class="w-4 h-4 text-amber-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                        </svg>
+                        <span class="text-xs font-semibold text-amber-300/80">Your best span:</span>
+                        <span id="start-best-score-value" class="font-mono font-extrabold text-lg text-amber-300 leading-none">0</span>
+                        <span id="start-best-score-label" class="text-xs text-amber-400/60 font-medium"></span>
+                    </div>
                 </div>
                 <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Working Memory Span Trainer</h2>
                 <p class="text-sm text-slate-400 max-w-md mx-auto">
@@ -323,13 +351,20 @@
                 <!-- Voice Input Bar (If SpeechRecognition supported) -->
                 <div id="speech-input-bar" class="hidden mb-3 flex items-center justify-between gap-2 bg-slate-950/80 border border-slate-800 rounded-2xl px-3.5 py-2">
                     <div class="flex items-center gap-2 overflow-hidden">
-                        <span class="text-xs text-slate-400 truncate" id="speech-transcript-hint">Tap mic to speak sequence aloud</span>
+                        <!-- Live mic status indicator dot -->
+                        <span id="mic-status-dot" class="w-2 h-2 rounded-full bg-slate-600 shrink-0 transition-all"></span>
+                        <span class="text-xs text-slate-400 truncate" id="speech-transcript-hint">Mic will start automatically when it's your turn</span>
                     </div>
-                    <button id="mic-btn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer">
+                    <!-- Stop mic button (shown only while listening) -->
+                    <button id="mic-stop-btn" type="button" class="hidden px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer">
                         <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
-                            <path fill-rule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clip-rule="evenodd" />
+                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8 7a1 1 0 00-1 1v4a1 1 0 001 1h4a1 1 0 001-1V8a1 1 0 00-1-1H8z" clip-rule="evenodd" />
                         </svg>
-                        <span id="mic-btn-label">Speak</span>
+                        Stop
+                    </button>
+                    <!-- Hidden legacy mic-btn kept so existing JS references don't break -->
+                    <button id="mic-btn" type="button" class="hidden" aria-hidden="true">
+                        <span id="mic-btn-label"></span>
                     </button>
                 </div>
 
@@ -355,11 +390,20 @@
             </div>
 
             <!-- Score Highlight Cards -->
-            <div class="grid grid-cols-3 gap-3">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div class="bg-gradient-to-b from-sky-500/15 to-slate-950 border border-sky-500/30 rounded-2xl p-4 text-center">
-                    <span class="text-xs font-semibold text-sky-300 uppercase tracking-wide block">Max Score</span>
+                    <span class="text-xs font-semibold text-sky-300 uppercase tracking-wide block">This Session</span>
                     <span id="final-max-score" class="font-mono font-extrabold text-3xl sm:text-4xl text-white mt-1 block">0</span>
                     <span class="text-[11px] text-slate-400">span achieved</span>
+                </div>
+
+                <div class="bg-gradient-to-b from-amber-500/15 to-slate-950 border border-amber-500/30 rounded-2xl p-4 text-center relative">
+                    <svg class="w-3.5 h-3.5 text-amber-400 absolute top-3 right-3" fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                    </svg>
+                    <span class="text-xs font-semibold text-amber-300 uppercase tracking-wide block">All-Time Best</span>
+                    <span id="final-best-score" class="font-mono font-extrabold text-3xl sm:text-4xl text-amber-300 mt-1 block">0</span>
+                    <span class="text-[11px] text-slate-400">ever</span>
                 </div>
 
                 <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-center">
@@ -372,6 +416,15 @@
                     <span class="text-xs font-semibold text-slate-400 uppercase tracking-wide block">Correct</span>
                     <span id="final-rounds-passed" class="font-mono font-extrabold text-3xl sm:text-4xl text-emerald-400 mt-1 block">0</span>
                     <span class="text-[11px] text-slate-400">sequences</span>
+                </div>
+            </div>
+
+            <!-- New best score celebration banner (shown conditionally) -->
+            <div id="new-best-banner" class="hidden items-center justify-center gap-2.5 py-3 px-4 rounded-2xl bg-amber-500/10 border border-amber-500/30">
+                <span class="text-lg">🏆</span>
+                <div>
+                    <p class="text-sm font-bold text-amber-300">New all-time best!</p>
+                    <p class="text-xs text-amber-400/70">You beat your previous record.</p>
                 </div>
             </div>
 
@@ -445,11 +498,20 @@
                     </h3>
                     <p class="text-xs text-slate-400 mt-0.5">Auto-flushes records older than 7 days from LocalStorage</p>
                 </div>
-                <button id="close-history-btn" type="button" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white cursor-pointer">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
+                <div class="flex flex-col items-end gap-1">
+                    <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 border border-amber-500/25">
+                        <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+                        </svg>
+                        <span class="text-xs text-amber-300/70 font-medium">Best ever:</span>
+                        <span id="modal-best-score" class="font-mono font-extrabold text-base text-amber-300">–</span>
+                    </div>
+                    <button id="close-history-btn" type="button" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white cursor-pointer self-end">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
             </div>
 
             <!-- Saved Records List -->
@@ -474,6 +536,7 @@
          */
 
         const STORAGE_KEY = 'cognitive_span_history_v1';
+        const BEST_SCORE_KEY = 'cognitive_span_best_v1'; // persists beyond 7-day window
         const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
         const CHARSET_LABELS = {
@@ -537,6 +600,28 @@
             } catch (e) {}
         }
 
+        // All-time best score — stored separately so it survives the 7-day pruning.
+        function getAllTimeBestScore() {
+            try {
+                const val = localStorage.getItem(BEST_SCORE_KEY);
+                if (val === null) return 0;
+                const parsed = parseInt(val, 10);
+                return isNaN(parsed) ? 0 : parsed;
+            } catch (e) { return 0; }
+        }
+
+        // Returns true if this score is a new all-time best.
+        function updateAllTimeBestScore(score) {
+            try {
+                const current = getAllTimeBestScore();
+                if (score > current) {
+                    localStorage.setItem(BEST_SCORE_KEY, String(score));
+                    return true; // new record
+                }
+                return false;
+            } catch (e) { return false; }
+        }
+
         const state = {
             digitCount: 1,
             trialInLevel: 1,
@@ -555,6 +640,7 @@
             paceMs: 800,
             voiceEnabled: true,
             blindMode: false,
+            autoMicEnabled: true,   // Auto-start mic on recall phase (default ON)
 
             activeTimers: [],
             sessionToken: 0,
@@ -622,7 +708,11 @@
             speechInputBar: document.getElementById('speech-input-bar'),
             micBtn: document.getElementById('mic-btn'),
             micBtnLabel: document.getElementById('mic-btn-label'),
+            micStopBtn: document.getElementById('mic-stop-btn'),
+            micStatusDot: document.getElementById('mic-status-dot'),
             speechHint: document.getElementById('speech-transcript-hint'),
+            toggleAutoMicBtn: document.getElementById('toggle-automic-btn'),
+            autoMicStatusText: document.getElementById('automic-status-text'),
 
             startGameBtn: document.getElementById('start-game-btn'),
             abortGameBtn: document.getElementById('abort-game-btn'),
@@ -631,9 +721,16 @@
             gameoverModeBadge: document.getElementById('gameover-mode-badge'),
             gameoverOrderNote: document.getElementById('gameover-order-note'),
             finalMaxScore: document.getElementById('final-max-score'),
+            finalBestScore: document.getElementById('final-best-score'),
             finalLevelReached: document.getElementById('final-level-reached'),
             finalRoundsPassed: document.getElementById('final-rounds-passed'),
-            historyLogList: document.getElementById('history-log-list')
+            historyLogList: document.getElementById('history-log-list'),
+            newBestBanner: document.getElementById('new-best-banner'),
+            hudBestScore: document.getElementById('hud-best-score'),
+            startBestBanner: document.getElementById('start-best-banner'),
+            startBestScoreValue: document.getElementById('start-best-score-value'),
+            startBestScoreLabel: document.getElementById('start-best-score-label'),
+            modalBestScore: document.getElementById('modal-best-score')
         };
 
         // ==========================================
@@ -877,23 +974,84 @@
         }
 
         // ==========================================
-        // 5. VOICE RECOGNITION (FIXED CONTINUOUS LISTENING)
+        // 5. VOICE RECOGNITION
         // ==========================================
         const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
         let recognition = null;
         let lastProcessedResultIndex = 0;
-        let speechRecognitionDisabled = false; // Set true on unrecoverable errors
+        let speechRecognitionDisabled = false;
+        let resultDebounceTimer = null;
+        let pendingTranscripts = [];
+
+        function flushPendingTranscripts() {
+            resultDebounceTimer = null;
+            if (pendingTranscripts.length === 0) return;
+            if (state.phase !== 'INPUT') { pendingTranscripts = []; return; }
+
+            const joined = pendingTranscripts.join(' ');
+            pendingTranscripts = [];
+
+            const parsedChars = extractItemsFromSpeech(joined);
+            if (parsedChars.length > 0) {
+                el.speechHint.textContent = `Heard: "${joined.trim()}"`;
+                for (const ch of parsedChars) {
+                    if (state.userInput.length < state.digitCount) {
+                        handleItemEntry(ch);
+                    }
+                }
+                if (state.userInput.length >= state.digitCount) {
+                    stopSpeechInput();
+                }
+            } else {
+                el.speechHint.textContent = `Couldn't parse "${joined.trim()}" — try again or use keypad`;
+            }
+        }
+
+        // Detect Brave: navigator.brave exists on Brave desktop
+        const isBrave = !!(navigator.brave && typeof navigator.brave.isBrave === 'function');
+
+        // Brave on-device API: call available()+install() before start() so Brave shows
+        // its model-download prompt instead of silently returning a "network" error.
+        // Ref: https://support.brave.app/hc/en-us/articles/50829032655757
+        async function ensureBraveOnDeviceModel() {
+            if (!isBrave) return true; // Not Brave — nothing to do
+            try {
+                if (typeof SpeechRecognitionAPI.available !== 'function') return true; // Old Brave without on-device API
+                const result = await SpeechRecognitionAPI.available({ langs: ['en-US'], processLocally: true });
+                // result: 'available' | 'downloadable' | 'downloading' | 'unavailable'
+                if (result === 'available') return true;
+                if (result === 'downloadable' || result === 'downloading') {
+                    // Trigger the Brave download prompt (must come from a user gesture — the
+                    // game's Start button satisfies this). Returns true if user allowed it.
+                    const installed = await SpeechRecognitionAPI.install({ langs: ['en-US'], processLocally: true });
+                    return installed === true;
+                }
+                return false; // 'unavailable' — old Brave, Private window, etc.
+            } catch (e) {
+                return false;
+            }
+        }
 
         function setMicVisualState(active) {
-            if (!el.micBtn) return;
-            if (active) {
-                el.micBtn.classList.add('bg-rose-600', 'animate-pulse-ring');
-                el.micBtn.classList.remove('bg-indigo-600');
-                el.micBtnLabel.textContent = 'Stop';
-            } else {
-                el.micBtn.classList.remove('bg-rose-600', 'animate-pulse-ring');
-                el.micBtn.classList.add('bg-indigo-600');
-                el.micBtnLabel.textContent = 'Speak';
+            // Status dot: pulsing red when listening, grey when idle
+            if (el.micStatusDot) {
+                if (active) {
+                    el.micStatusDot.className = 'w-2 h-2 rounded-full bg-rose-500 animate-pulse shrink-0 transition-all shadow-[0_0_6px_rgba(244,63,94,0.8)]';
+                } else {
+                    el.micStatusDot.className = 'w-2 h-2 rounded-full bg-slate-600 shrink-0 transition-all';
+                }
+            }
+            // Show/hide the Stop button
+            if (el.micStopBtn) {
+                if (active) {
+                    el.micStopBtn.classList.remove('hidden');
+                } else {
+                    el.micStopBtn.classList.add('hidden');
+                }
+            }
+            // Legacy mic-btn label (hidden element, kept for safety)
+            if (el.micBtnLabel) {
+                el.micBtnLabel.textContent = active ? 'Stop' : 'Speak';
             }
         }
 
@@ -902,10 +1060,14 @@
             speechRecognitionDisabled = true;
             state.keepListening = false;
             state.isListening = false;
-            if (el.micBtn) {
-                el.micBtn.disabled = true;
-                el.micBtn.classList.add('opacity-40');
-                el.micBtnLabel.textContent = 'Unavailable';
+            setMicVisualState(false);
+            if (el.micStopBtn) {
+                el.micStopBtn.disabled = true;
+            }
+            if (el.toggleAutoMicBtn) {
+                el.toggleAutoMicBtn.disabled = true;
+                el.toggleAutoMicBtn.classList.add('opacity-40');
+                el.autoMicStatusText.textContent = 'Mic: N/A';
             }
             if (el.speechHint) {
                 el.speechHint.textContent = message;
@@ -917,10 +1079,13 @@
             lastProcessedResultIndex = 0;
             state.keepListening = true;
             try {
+                // On Brave, set processLocally so it uses the on-device model
+                if (isBrave) {
+                    recognition.processLocally = true;
+                }
                 recognition.start();
             } catch (e) {
                 if (e && e.name === 'InvalidStateError') {
-                    // Already started — treat as running
                     state.isListening = true;
                     setMicVisualState(true);
                 } else {
@@ -932,6 +1097,9 @@
 
         function stopSpeechInput() {
             state.keepListening = false;
+            clearTimeout(resultDebounceTimer);
+            resultDebounceTimer = null;
+            pendingTranscripts = [];
             if (recognition && state.isListening) {
                 try {
                     recognition.stop();
@@ -945,16 +1113,56 @@
             el.speechInputBar.classList.remove('hidden');
             recognition = new SpeechRecognitionAPI();
             recognition.lang = 'en-US';
+            // continuous=true keeps the session alive across the full recall attempt.
+            // This gives the STT engine more acoustic context — critical for single-character
+            // sequences where a lone syllable gives it almost nothing to work with.
             recognition.continuous = true;
-            recognition.interimResults = true;
-            recognition.maxAlternatives = 1;
+            // interimResults=false: only act on settled finals, never on partials.
+            // Partials for single chars are noisy and cause premature wrong slot fills.
+            recognition.interimResults = false;
+            recognition.maxAlternatives = 3;
 
             recognition.onstart = () => {
                 state.isListening = true;
+                pendingTranscripts = [];
                 setMicVisualState(true);
-                el.speechHint.textContent = state.isReversed
-                    ? 'Listening… speak items in REVERSE order'
-                    : 'Listening… speak items in FORWARD order';
+                resultDebounceTimer = null;
+                if (pendingTranscripts.length === 0) return;
+                if (state.phase !== 'INPUT') { pendingTranscripts = []; return; }
+
+                // Join all buffered transcript alternatives and pick the best parse
+                const joined = pendingTranscripts.join(' ');
+                pendingTranscripts = [];
+
+                const parsedChars = extractItemsFromSpeech(joined);
+                if (parsedChars.length > 0) {
+                    el.speechHint.textContent = `Heard: "${joined.trim()}"`;
+                    for (const ch of parsedChars) {
+                        if (state.userInput.length < state.digitCount) {
+                            handleItemEntry(ch);
+                        }
+                    }
+                    if (state.userInput.length >= state.digitCount) {
+                        stopSpeechInput();
+                    }
+                } else {
+                    el.speechHint.textContent = `Couldn't parse "${joined.trim()}" — try again or use keypad`;
+                }
+            }
+
+            recognition.onstart = () => {
+                state.isListening = true;
+                pendingTranscripts = [];
+                setMicVisualState(true);
+                // Coach the user: speaking items together (not one-by-one with long pauses)
+                // gives the STT engine the acoustic context it needs for short sequences.
+                const count = state.digitCount;
+                const example = state.charSet === 'ALPHABETS'
+                    ? (count === 1 ? '"bravo"' : '"alpha bravo charlie"')
+                    : (count === 1 ? '"three"' : '"three seven nine"');
+                el.speechHint.textContent = count === 1
+                    ? `Say the item — e.g. ${example}`
+                    : `Say all ${count} items together — e.g. ${example}`;
             };
 
             recognition.onresult = (event) => {
@@ -963,70 +1171,74 @@
                     return;
                 }
 
-                let interimTranscript = '';
-
                 for (let i = event.resultIndex; i < event.results.length; i++) {
                     const res = event.results[i];
-                    const text = res[0].transcript;
+                    if (!res.isFinal) continue;
 
-                    if (res.isFinal) {
-                        if (i >= lastProcessedResultIndex) {
-                            lastProcessedResultIndex = i + 1;
-                            const parsedChars = extractItemsFromSpeech(text);
-                            el.speechHint.textContent = `Heard: "${text.trim()}"`;
-
-                            for (const ch of parsedChars) {
-                                if (state.userInput.length < state.digitCount) {
-                                    handleItemEntry(ch);
-                                }
-                            }
-
-                            if (state.userInput.length >= state.digitCount) {
-                                stopSpeechInput();
-                                return;
+                    // Collect best-alternative text from this final result
+                    let bestText = '';
+                    for (let alt = 0; alt < res.length; alt++) {
+                        const conf = res[alt].confidence;
+                        const txt  = res[alt].transcript.trim();
+                        // Accept any confidence ≥ 0.25, or unknown (0) for single-item rounds
+                        if (conf === 0 || conf >= 0.25) {
+                            const parsed = extractItemsFromSpeech(txt);
+                            if (parsed.length > 0) {
+                                bestText = txt;
+                                break;
                             }
                         }
-                    } else {
-                        interimTranscript += text;
                     }
-                }
+                    // If no alternative parsed cleanly, fall back to the raw top transcript
+                    if (!bestText) bestText = res[0].transcript.trim();
 
-                if (interimTranscript.trim()) {
-                    el.speechHint.textContent = `Listening: "${interimTranscript.trim()}…"`;
+                    if (bestText) {
+                        pendingTranscripts.push(bestText);
+                        el.speechHint.textContent = `Heard: "${pendingTranscripts.join(' ')}"…`;
+                    }
+
+                    // Cancel any existing debounce and restart it.
+                    // 350ms gives time for the next syllable if the user is still speaking.
+                    clearTimeout(resultDebounceTimer);
+                    resultDebounceTimer = setTimeout(flushPendingTranscripts, 350);
                 }
             };
 
             recognition.onerror = (event) => {
                 const err = event && event.error ? event.error : 'unknown';
+                clearTimeout(resultDebounceTimer);
+                pendingTranscripts = [];
 
                 if (err === 'not-allowed' || err === 'service-not-allowed') {
-                    // Mic permission denied — permanent until user changes browser setting
                     disableSpeechRecognitionPermanently(
                         'Mic access blocked. Allow microphone in browser settings, then reload.'
                     );
 
                 } else if (err === 'audio-capture') {
-                    // No physical microphone
                     disableSpeechRecognitionPermanently(
                         'No microphone found. Use the keypad to enter your answer.'
                     );
 
                 } else if (err === 'network') {
-                    // Speech recognition API needs network access (e.g. Chrome's cloud STT).
-                    // Don't disable permanently — network may come back; let user retry.
                     state.keepListening = false;
                     setMicVisualState(false);
-                    el.speechHint.textContent =
-                        'Speech service needs internet. Use keypad now — tap Speak again when online.';
+                    if (isBrave) {
+                        showBraveSetupBanner();
+                        el.speechHint.textContent =
+                            'Brave needs its speech model — see the setup notice above.';
+                    } else {
+                        el.speechHint.textContent =
+                            'Speech service needs internet. Use keypad now, tap Speak again when online.';
+                    }
 
                 } else if (err === 'no-speech') {
-                    // Benign — user just didn't say anything yet
-                    el.speechHint.textContent = 'No speech heard yet — keep speaking or tap Stop.';
+                    // Don't stop — just prompt; onend will restart if keepListening is set
+                    el.speechHint.textContent = 'Nothing heard — speak clearly, or use the keypad.';
 
                 } else if (err === 'aborted') {
                     // Intentional cancel — do nothing
+
                 } else {
-                    // Unexpected error — allow retry
                     state.keepListening = false;
                     setMicVisualState(false);
                     el.speechHint.textContent = `Speech error (${err}). Tap Speak to retry or use keypad.`;
@@ -1035,23 +1247,31 @@
 
             recognition.onend = () => {
                 state.isListening = false;
+                // Flush anything still pending before deciding whether to restart
+                clearTimeout(resultDebounceTimer);
+                if (pendingTranscripts.length > 0) {
+                    flushPendingTranscripts();
+                }
+                // With continuous=true onend only fires when we explicitly call stop(),
+                // or when the browser decides to cut the session (e.g. long silence).
+                // Restart if we still need input and the user hasn't stopped manually.
                 if (
                     state.keepListening &&
                     !speechRecognitionDisabled &&
                     state.phase === 'INPUT' &&
                     state.userInput.length < state.digitCount
                 ) {
-                    lastProcessedResultIndex = 0;
                     setTimeout(() => {
                         if (state.keepListening && state.phase === 'INPUT' && !speechRecognitionDisabled) {
                             try {
+                                if (isBrave) recognition.processLocally = true;
                                 recognition.start();
                             } catch (e) {
                                 state.keepListening = false;
                                 setMicVisualState(false);
                             }
                         }
-                    }, 120);
+                    }, 150);
                 } else {
                     state.keepListening = false;
                     setMicVisualState(false);
@@ -1059,57 +1279,133 @@
             };
         }
 
+        // Brave-specific: show a one-time setup banner explaining how to enable on-device STT
+        let braveSetupBannerShown = false;
+        function showBraveSetupBanner() {
+            if (braveSetupBannerShown) return;
+            braveSetupBannerShown = true;
+            const banner = document.createElement('div');
+            banner.id = 'brave-setup-banner';
+            banner.className = 'fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-full max-w-lg px-4';
+            banner.innerHTML = `
+                <div class="bg-orange-950/95 border border-orange-500/50 rounded-2xl p-4 shadow-2xl backdrop-blur-sm">
+                    <div class="flex items-start gap-3">
+                        <svg class="w-5 h-5 text-orange-400 shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/>
+                        </svg>
+                        <div class="flex-1 min-w-0">
+                            <p class="text-sm font-bold text-orange-200">Brave requires a one-time setup for voice input</p>
+                            <p class="text-xs text-orange-300/80 mt-1 leading-relaxed">
+                                Brave uses on-device speech (no cloud). To enable it:
+                                <br>1. Open <code class="bg-orange-900/60 px-1 rounded">brave://settings/privacy</code>
+                                <br>2. Find <strong>"On-device speech recognition"</strong> → select <strong>English</strong>
+                                <br>3. Wait for the ~700 MB model to download, then reload this page.
+                                <br><span class="text-orange-400">Until then, use the keypad to answer.</span>
+                            </p>
+                        </div>
+                        <button onclick="document.getElementById('brave-setup-banner').remove()" class="text-orange-400 hover:text-orange-200 p-1 shrink-0 cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(banner);
+        }
+
+        // On page load, proactively trigger the Brave model install prompt if needed.
+        // We do this early so the model can download in the background before the user starts.
+        if (isBrave && SpeechRecognitionAPI) {
+            ensureBraveOnDeviceModel().then(ready => {
+                if (!ready && el.speechHint) {
+                    el.speechHint.textContent = 'Brave: speech model not ready — see setup instructions if voice fails.';
+                }
+            });
+        }
+
         function extractItemsFromSpeech(text) {
-            const wordMap = {
-                'zero': '0', 'oh': '0',
-                'one': '1', 'won': '1',
-                'two': '2', 'to': '2', 'too': '2',
-                'three': '3',
-                'four': '4', 'for': '4',
-                'five': '5',
-                'six': '6',
-                'seven': '7',
-                'eight': '8', 'ate': '8',
-                'nine': '9',
-                'ay': 'A', 'alpha': 'A',
-                'bee': 'B', 'be': 'B', 'bravo': 'B',
-                'see': 'C', 'sea': 'C', 'charlie': 'C',
-                'dee': 'D', 'delta': 'D',
-                'echo': 'E',
-                'ef': 'F', 'foxtrot': 'F',
-                'gee': 'G', 'golf': 'G',
-                'aitch': 'H', 'hotel': 'H',
-                'eye': 'I', 'india': 'I',
-                'jay': 'J', 'juliet': 'J',
-                'kay': 'K', 'kilo': 'K',
-                'el': 'L', 'lima': 'L',
-                'em': 'M', 'mike': 'M',
-                'en': 'N', 'november': 'N',
-                'oscar': 'O',
-                'pea': 'P', 'pee': 'P', 'papa': 'P',
-                'cue': 'Q', 'queue': 'Q', 'quebec': 'Q',
-                'are': 'R', 'romeo': 'R',
-                'ess': 'S', 'sierra': 'S',
-                'tea': 'T', 'tee': 'T', 'tango': 'T',
-                'you': 'U', 'uniform': 'U',
-                'vee': 'V', 'victor': 'V',
-                'double': 'W', 'whiskey': 'W',
-                'ex': 'X', 'xray': 'X',
-                'why': 'Y', 'yankee': 'Y',
-                'zee': 'Z', 'zed': 'Z', 'zulu': 'Z'
+            // Extended word map with common STT mishears for digits and letters.
+            // Key design decisions:
+            //  - In DIGITS mode, phonetic letter-words that sound like digits take digit priority
+            //    (e.g. "for" → 4, "to" → 2). In ALPHABETS/BOTH mode they map to letters.
+            //  - Ambiguous words (e.g. "a" / "i") are handled by mode context.
+            const digitWordMap = {
+                'zero': '0', 'oh': '0', 'o': '0',
+                'one': '1', 'won': '1', 'wan': '1', 'wun': '1',
+                'two': '2', 'to': '2', 'too': '2', 'tu': '2',
+                'three': '3', 'tree': '3', 'free': '3',
+                'four': '4', 'for': '4', 'fore': '4', 'foor': '4',
+                'five': '5', 'fife': '5', 'hive': '5',
+                'six': '6', 'sic': '6', 'sick': '6',
+                'seven': '7', 'se7en': '7',
+                'eight': '8', 'ate': '8', 'ait': '8',
+                'nine': '9', 'nein': '9', 'nyne': '9',
             };
 
-            const cleaned = text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ');
+            const letterWordMap = {
+                // NATO phonetic + common mishears
+                'alpha': 'A', 'alfa': 'A', 'ay': 'A', 'aye': 'A',
+                'bravo': 'B', 'bee': 'B', 'be': 'B', 'bea': 'B',
+                'charlie': 'C', 'see': 'C', 'sea': 'C', 'si': 'C',
+                'delta': 'D', 'dee': 'D',
+                'echo': 'E', 'ee': 'E',
+                'foxtrot': 'F', 'ef': 'F', 'eff': 'F',
+                'golf': 'G', 'gee': 'G', 'ji': 'G',
+                'hotel': 'H', 'aitch': 'H', 'haitch': 'H', 'ach': 'H',
+                'india': 'I', 'eye': 'I',
+                'juliet': 'J', 'jay': 'J', 'jey': 'J',
+                'kilo': 'K', 'kay': 'K',
+                'lima': 'L', 'el': 'L', 'ell': 'L',
+                'mike': 'M', 'em': 'M',
+                'november': 'N', 'en': 'N',
+                'oscar': 'O',
+                'papa': 'P', 'pea': 'P', 'pee': 'P',
+                'quebec': 'Q', 'cue': 'Q', 'queue': 'Q', 'kew': 'Q',
+                'romeo': 'R', 'are': 'R', 'arr': 'R',
+                'sierra': 'S', 'ess': 'S', 'es': 'S',
+                'tango': 'T', 'tea': 'T', 'tee': 'T',
+                'uniform': 'U', 'you': 'U', 'yoo': 'U',
+                'victor': 'V', 'vee': 'V', 'vi': 'V',
+                'whiskey': 'W', 'whisky': 'W', 'double': 'W', 'doubleyou': 'W',
+                'xray': 'X', 'x-ray': 'X', 'ex': 'X', 'eks': 'X',
+                'yankee': 'Y', 'why': 'Y', 'wye': 'Y',
+                'zulu': 'Z', 'zee': 'Z', 'zed': 'Z', 'ze': 'Z',
+            };
+
+            const cleaned = text.toLowerCase().replace(/[^a-z0-9\s\-]/g, ' ');
             const tokens = cleaned.split(/\s+/).filter(Boolean);
             const items = [];
 
             for (const token of tokens) {
-                if (/^[0-9a-z]$/.test(token)) {
+                // Single character — most direct match
+                if (/^[0-9]$/.test(token)) {
+                    items.push(token);
+                    continue;
+                }
+                if (/^[a-z]$/.test(token)) {
+                    // Single letter spoken aloud
                     items.push(token.toUpperCase());
-                } else if (/^\d+$/.test(token)) {
+                    continue;
+                }
+                // Multi-digit number spoken as one word (e.g. "379" → ['3','7','9'])
+                if (/^\d{2,}$/.test(token)) {
                     for (const ch of token) items.push(ch);
-                } else if (wordMap[token]) {
-                    items.push(wordMap[token]);
+                    continue;
+                }
+                // Word lookup — mode-aware to resolve ambiguous words
+                if (state.charSet === 'DIGITS') {
+                    // In digits mode: digit words take priority
+                    if (digitWordMap[token]) { items.push(digitWordMap[token]); continue; }
+                    if (letterWordMap[token]) { items.push(letterWordMap[token]); continue; }
+                } else if (state.charSet === 'ALPHABETS') {
+                    // In alphabets mode: letter words take priority
+                    if (letterWordMap[token]) { items.push(letterWordMap[token]); continue; }
+                    if (digitWordMap[token]) { items.push(digitWordMap[token]); continue; }
+                } else {
+                    // Mixed mode: letter words take priority (digits are spoken as numerals usually)
+                    if (letterWordMap[token]) { items.push(letterWordMap[token]); continue; }
+                    if (digitWordMap[token]) { items.push(digitWordMap[token]); continue; }
                 }
             }
 
@@ -1281,19 +1577,21 @@
 
             // Reset transient speech recognition errors (e.g. network) so user can retry
             // but keep it disabled if the error was permanent (permission denied / no mic)
-            if (speechRecognitionDisabled && el.micBtn && !el.micBtn.disabled) {
-                // Was never permanently disabled via disableSpeechRecognitionPermanently
-            } else if (speechRecognitionDisabled && el.micBtn) {
-                // Check if it was a network error (transient) vs permission (permanent)
-                // We re-enable if the hint doesn't mention permission or hardware
+            if (speechRecognitionDisabled) {
                 const hint = el.speechHint ? el.speechHint.textContent : '';
                 const isPermanent = /blocked|permission|no microphone/i.test(hint);
                 if (!isPermanent) {
                     speechRecognitionDisabled = false;
-                    el.micBtn.disabled = false;
-                    el.micBtn.classList.remove('opacity-40');
-                    el.micBtnLabel.textContent = 'Speak';
-                    el.speechHint.textContent = 'Tap mic to speak sequence aloud';
+                    if (el.toggleAutoMicBtn) {
+                        el.toggleAutoMicBtn.disabled = false;
+                        el.toggleAutoMicBtn.classList.remove('opacity-40');
+                    }
+                    if (el.speechHint) {
+                        el.speechHint.textContent = state.autoMicEnabled
+                            ? 'Mic will start automatically when it\'s your turn'
+                            : 'Mic off — use keypad to answer';
+                    }
+                    updateAutoMicUI();
                 }
             }
 
@@ -1392,9 +1690,17 @@
             el.recallContainer.classList.add('flex');
 
             if (SpeechRecognitionAPI) {
-                el.speechHint.textContent = state.isReversed
-                    ? 'Tap Speak to say items in REVERSE order'
-                    : 'Tap Speak to say items in FORWARD order';
+                if (state.autoMicEnabled && !speechRecognitionDisabled) {
+                    // Auto-start: mic begins immediately without user pressing anything
+                    el.speechHint.textContent = state.isReversed
+                        ? 'Listening… say items in REVERSE order'
+                        : 'Listening… say items in forward order';
+                    startSpeechInput();
+                } else if (!state.autoMicEnabled) {
+                    el.speechHint.textContent = state.isReversed
+                        ? 'Auto-mic off — use keypad (or enable Mic: Auto above)'
+                        : 'Auto-mic off — use keypad (or enable Mic: Auto above)';
+                }
             }
 
             renderInputSlots();
@@ -1556,6 +1862,8 @@
             state.phase = 'GAMEOVER';
 
             saveSessionToHistory(state.maxCompletedDigits);
+            const isNewBest = updateAllTimeBestScore(state.maxCompletedDigits);
+            updateBestScoreUI();
 
             const dirText = state.isReversed ? 'Reverse Order' : 'Forward Order';
             el.gameoverModeBadge.textContent = `${CHARSET_LABELS[state.charSet]} • ${dirText}`;
@@ -1564,8 +1872,20 @@
                 : 'Shown vs. Your Input';
 
             el.finalMaxScore.textContent = state.maxCompletedDigits;
+            el.finalBestScore.textContent = getAllTimeBestScore();
             el.finalLevelReached.textContent = state.digitCount;
             el.finalRoundsPassed.textContent = state.roundsPassed;
+
+            // Show/hide the "New Best!" banner
+            if (el.newBestBanner) {
+                if (isNewBest && state.maxCompletedDigits > 0) {
+                    el.newBestBanner.classList.remove('hidden');
+                    el.newBestBanner.classList.add('flex');
+                } else {
+                    el.newBestBanner.classList.add('hidden');
+                    el.newBestBanner.classList.remove('flex');
+                }
+            }
 
             el.historyLogList.innerHTML = '';
             if (state.history.length === 0) {
@@ -1675,11 +1995,38 @@
                 }
             }
             updateHistoryBadge();
+            updateBestScoreUI();
         }
 
         function updateHistoryBadge() {
             const entries = getPrunedHistory();
             el.hudHistoryCount.textContent = entries.length;
+        }
+
+        function updateBestScoreUI() {
+            const best = getAllTimeBestScore();
+            const display = best > 0 ? String(best) : '–';
+
+            // HUD pill
+            if (el.hudBestScore) el.hudBestScore.textContent = display;
+
+            // Start screen banner
+            if (el.startBestBanner) {
+                if (best > 0) {
+                    el.startBestBanner.classList.remove('hidden');
+                    el.startBestBanner.classList.add('flex');
+                    if (el.startBestScoreValue) el.startBestScoreValue.textContent = best;
+                    if (el.startBestScoreLabel) {
+                        el.startBestScoreLabel.textContent = best >= 7 ? '🧠 Excellent' : best >= 5 ? 'Good' : 'Keep going!';
+                    }
+                } else {
+                    el.startBestBanner.classList.add('hidden');
+                    el.startBestBanner.classList.remove('flex');
+                }
+            }
+
+            // History modal
+            if (el.modalBestScore) el.modalBestScore.textContent = display;
         }
 
         function renderStoredHistoryModal() {
@@ -1813,6 +2160,7 @@
 
         const openHistoryModal = () => {
             renderStoredHistoryModal();
+            updateBestScoreUI();
             el.historyModal.classList.remove('hidden');
             el.historyModal.classList.add('flex');
         };
@@ -1828,8 +2176,11 @@
             if (e.target === el.historyModal) closeHistoryModal();
         });
         el.clearHistoryBtn.addEventListener('click', () => {
+            if (!confirm('Clear all 7-day history and reset your all-time best score?')) return;
             localStorage.removeItem(STORAGE_KEY);
+            localStorage.removeItem(BEST_SCORE_KEY);
             renderStoredHistoryModal();
+            updateBestScoreUI();
         });
 
         el.startGameBtn.addEventListener('click', startNewGame);
@@ -1838,20 +2189,59 @@
             endGame();
         });
 
-        if (el.micBtn && recognition) {
-            el.micBtn.addEventListener('click', () => {
-                if (state.phase !== 'INPUT') return;
-                if (speechRecognitionDisabled) {
-                    el.speechHint.textContent = 'Speech unavailable. Use the keypad to answer.';
-                    return;
-                }
-                if (state.isListening || state.keepListening) {
+        // Stop button: manually halts mic for the current round
+        if (el.micStopBtn && recognition) {
+            el.micStopBtn.addEventListener('click', () => {
+                stopSpeechInput();
+                el.speechHint.textContent = 'Mic paused — finish with keypad or wait for next round.';
+            });
+        }
+
+        // Auto-Mic toggle: switches between auto-start and manual keypad mode
+        function updateAutoMicUI() {
+            if (!el.toggleAutoMicBtn || speechRecognitionDisabled) return;
+            if (state.autoMicEnabled) {
+                el.toggleAutoMicBtn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 bg-emerald-500/15 border-emerald-500/40 text-emerald-300 hover:bg-emerald-500/25 cursor-pointer';
+                el.autoMicStatusText.textContent = 'Mic: Auto';
+                el.toggleAutoMicBtn.title = 'Mic auto-starts on your turn — click to disable';
+            } else {
+                el.toggleAutoMicBtn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-700/80 cursor-pointer';
+                el.autoMicStatusText.textContent = 'Mic: Off';
+                el.toggleAutoMicBtn.title = 'Mic is disabled — click to auto-start on your turn';
+            }
+        }
+
+        if (el.toggleAutoMicBtn && recognition) {
+            el.toggleAutoMicBtn.addEventListener('click', () => {
+                if (speechRecognitionDisabled) return;
+                state.autoMicEnabled = !state.autoMicEnabled;
+                try { localStorage.setItem('autoMicEnabled', state.autoMicEnabled ? '1' : '0'); } catch(e) {}
+                updateAutoMicUI();
+
+                // Turned off while already listening — stop now
+                if (!state.autoMicEnabled && (state.isListening || state.keepListening)) {
                     stopSpeechInput();
-                    el.speechHint.textContent = 'Mic stopped. Tap Speak to resume or use keypad.';
-                } else {
+                    el.speechHint.textContent = 'Mic off — use keypad to answer.';
+                }
+                // Turned on mid-round — start immediately
+                if (state.autoMicEnabled && state.phase === 'INPUT' && !state.isListening && !state.keepListening) {
                     startSpeechInput();
                 }
             });
+        }
+
+        // Restore saved auto-mic preference (defaults to ON if never set)
+        try {
+            const saved = localStorage.getItem('autoMicEnabled');
+            if (saved === '0') {
+                state.autoMicEnabled = false;
+            }
+        } catch(e) {}
+        updateAutoMicUI();
+
+        // Hide auto-mic controls entirely if speech recognition isn't available
+        if (!SpeechRecognitionAPI && el.toggleAutoMicBtn) {
+            el.toggleAutoMicBtn.classList.add('hidden');
         }
 
         window.addEventListener('keydown', (e) => {
@@ -1874,6 +2264,7 @@
         updateModeUI();
         renderAdaptiveKeypad();
         updateHUD();
+        updateBestScoreUI();
     </script>
 </body>
 </html>
