@@ -1,0 +1,1879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digit Span Memory Trainer</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    animation: {
+                        'pop-in': 'popIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+                        'shake': 'shake 0.4s cubic-bezier(.36,.07,.19,.97) both',
+                        'pulse-ring': 'pulseRing 1.5s cubic-bezier(0.24, 0, 0.38, 1) infinite',
+                    },
+                    keyframes: {
+                        popIn: {
+                            '0%': { opacity: '0', transform: 'scale(0.8)' },
+                            '100%': { opacity: '1', transform: 'scale(1)' },
+                        },
+                        shake: {
+                            '10%, 90%': { transform: 'translate3d(-2px, 0, 0)' },
+                            '20%, 80%': { transform: 'translate3d(4px, 0, 0)' },
+                            '30%, 50%, 70%': { transform: 'translate3d(-6px, 0, 0)' },
+                            '40%, 60%': { transform: 'translate3d(6px, 0, 0)' }
+                        },
+                        pulseRing: {
+                            '0%': { transform: 'scale(0.95)', boxShadow: '0 0 0 0 rgba(239, 68, 68, 0.7)' },
+                            '70%': { transform: 'scale(1)', boxShadow: '0 0 0 12px rgba(239, 68, 68, 0)' },
+                            '100%': { transform: 'scale(0.95)', boxShadow: '0 0 0 0 rgba(239, 68, 68, 0)' }
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom subtle scrollbars and tactile keypad styling */
+        body {
+            background-color: #0f172a;
+            color: #f8fafc;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        .keypad-btn {
+            transition: transform 0.08s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+            box-shadow: 0 4px 0 #1e293b;
+        }
+        .keypad-btn:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 1px 0 #1e293b;
+        }
+
+        /* Custom Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 18px;
+            width: 18px;
+            border-radius: 50%;
+            background: #38bdf8;
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between bg-slate-950 text-slate-100 antialiased selection:bg-sky-500/30">
+
+    <!-- Top Navigation & Status Header -->
+    <header class="w-full border-b border-slate-800/80 bg-slate-900/70 backdrop-blur-md sticky top-0 z-30">
+        <div class="max-w-3xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand / Title -->
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+                    <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base sm:text-lg tracking-tight text-white leading-none">Digit Span</h1>
+                    <span class="text-[11px] font-medium text-slate-400 tracking-wide uppercase">Working Memory Trainer</span>
+                </div>
+            </div>
+
+            <!-- Live Game Telemetry Pills -->
+            <div class="flex items-center gap-2 sm:gap-2.5">
+                <!-- Active Direction Badge -->
+                <div id="hud-direction-pill" class="px-2.5 py-1.5 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center gap-1 text-xs font-bold text-sky-300" title="Recall Order Mode">
+                    <span id="hud-direction-arrow">→</span>
+                    <span id="hud-direction-text">Forward</span>
+                </div>
+
+                <!-- Current Sequence Length -->
+                <div class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700/80 flex items-center gap-1.5" title="Current Sequence Length">
+                    <span class="text-xs text-slate-400 font-medium">Span:</span>
+                    <span id="hud-digit-count" class="font-mono font-bold text-sky-400 text-sm sm:text-base">1</span>
+                </div>
+
+                <!-- Trial Indicator (1/2 or 2/2) -->
+                <div class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700/80 flex items-center gap-1.5" title="2 sequences per length">
+                    <span class="text-xs text-slate-400 font-medium hidden sm:inline">Trial:</span>
+                    <span id="hud-trial" class="font-mono font-bold text-indigo-300 text-sm sm:text-base">1/2</span>
+                </div>
+
+                <!-- Mistakes Counter (Max 2) -->
+                <div class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800/90 border border-slate-700/80 flex items-center gap-1.5" title="Game stops on 2nd mistake">
+                    <span class="text-xs text-slate-400 font-medium hidden sm:inline">Strikes:</span>
+                    <div class="flex items-center gap-1" id="hud-strikes">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.6)] transition-all"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.6)] transition-all"></span>
+                    </div>
+                </div>
+
+                <!-- History Drawer Button -->
+                <button id="open-history-btn" type="button" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 flex items-center gap-1.5 text-xs font-semibold transition-colors cursor-pointer" title="7-Day Session History">
+                    <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <span class="hidden sm:inline">History</span>
+                    <span id="hud-history-count" class="font-mono text-[11px] px-1.5 py-0.2 rounded-full bg-slate-950 text-amber-300">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Interactive Stage -->
+    <main class="flex-1 w-full max-w-2xl mx-auto px-4 py-5 flex flex-col justify-center gap-4">
+
+        <!-- Dynamic Mode & Audio Configuration Bar -->
+        <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-3.5 flex flex-col gap-3 shadow-sm">
+            <!-- Row 1: Character Set & Recall Direction Selectors -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <!-- Character Set Segmented Control -->
+                <div class="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800 flex-1 min-w-[240px]" role="group" aria-label="Character Set">
+                    <button type="button" data-charset="DIGITS" class="charset-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all bg-sky-500/20 text-sky-300 border border-sky-500/40 cursor-pointer">
+                        Digits Only
+                    </button>
+                    <button type="button" data-charset="ALPHABETS" class="charset-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent cursor-pointer">
+                        Alphabets Only
+                    </button>
+                    <button type="button" data-charset="BOTH" class="charset-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent cursor-pointer">
+                        Digits + Alphabets
+                    </button>
+                </div>
+
+                <!-- Order Direction Toggle Switch (Forward vs Reverse) -->
+                <button id="toggle-direction-btn" type="button" class="px-3.5 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-2 bg-sky-500/15 border-sky-500/40 text-sky-300 hover:bg-sky-500/25 cursor-pointer shrink-0" title="Toggle Forward or Reverse Recall Order">
+                    <svg id="direction-icon" class="w-4 h-4 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                    </svg>
+                    <span id="direction-label">Order: Forward</span>
+                </button>
+            </div>
+
+            <!-- Row 2: Pace Slider, Voice Toggle + Test, Audio-Only Toggle, Rules -->
+            <div class="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t border-slate-800/80">
+                <!-- Pace Slider -->
+                <div class="flex items-center gap-2.5 flex-1 min-w-[165px]">
+                    <label for="pace-slider" class="text-xs font-semibold text-slate-400 whitespace-nowrap flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                        </svg>
+                        Gap: <span id="pace-label" class="font-mono text-sky-400">0.8s</span>
+                    </label>
+                    <input id="pace-slider" type="range" min="600" max="1000" step="100" value="800" class="w-full max-w-[110px]" aria-label="Item interval speed">
+                </div>
+
+                <!-- Audio & Blind Mode Toggles -->
+                <div class="flex items-center gap-1.5 sm:gap-2">
+                    <!-- Speech Toggle -->
+                    <button id="toggle-voice-btn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 bg-sky-500/15 border-sky-500/40 text-sky-300 hover:bg-sky-500/25 cursor-pointer">
+                        <svg id="voice-icon-on" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                        </svg>
+                        <svg id="voice-icon-off" class="w-4 h-4 hidden text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" />
+                        </svg>
+                        <span id="voice-status-text">Voice: ON</span>
+                    </button>
+
+                    <!-- Test Voice Button -->
+                    <button id="test-voice-btn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200 cursor-pointer" title="Test spoken sample">
+                        Test Voice
+                    </button>
+
+                    <!-- Display Mode Toggle (Audio + Visual vs Audio Only) -->
+                    <button id="toggle-blind-btn" type="button" class="px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700/80 cursor-pointer" title="Switch between Visual+Audio and Audio-Only mode">
+                        <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                        </svg>
+                        <span id="blind-status-text">Visual + Audio</span>
+                    </button>
+
+                    <!-- Rules Help Button -->
+                    <button id="open-rules-btn" type="button" class="p-1.5 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors cursor-pointer" title="How to Play / Rules">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 1: START / OVERVIEW SCREEN -->
+        <section id="view-start" class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl flex flex-col gap-5">
+            <div class="text-center space-y-2">
+                <div class="flex items-center justify-center gap-2">
+                    <span id="start-mode-summary" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-500/10 text-sky-400 border border-sky-500/20">
+                        Digits Only • Forward Order
+                    </span>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">Working Memory Span Trainer</h2>
+                <p class="text-sm text-slate-400 max-w-md mx-auto">
+                    Configure your character set and recall order above, then memorize each item as it appears and vanishes.
+                </p>
+            </div>
+
+            <!-- Visual Rules Breakdown Card -->
+            <div class="bg-slate-950/70 border border-slate-800/90 rounded-2xl p-4 sm:p-5 space-y-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+                    <span class="w-2 h-2 rounded-full bg-sky-400"></span>
+                    Active Session Configuration & Rules
+                </h3>
+                <ul class="space-y-2.5 text-sm text-slate-300">
+                    <li class="flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-lg bg-sky-500/15 text-sky-400 font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">1</span>
+                        <span><strong>2 Trials per Span Length:</strong> Starts at length <code class="text-sky-300 font-mono">1</code>. Complete 2 sequences at each length before advancing to <code class="text-sky-300 font-mono">length + 1</code>.</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-lg bg-amber-500/15 text-amber-400 font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">⇄</span>
+                        <span id="rule-direction-desc"><strong>Forward Order:</strong> Enter the sequence in the exact order presented (e.g., <code class="text-sky-300 font-mono">1 2 6 2</code> → <code class="text-emerald-300 font-mono">1 2 6 2</code>).</span>
+                    </li>
+                    <li class="flex items-start gap-3">
+                        <span class="w-6 h-6 rounded-lg bg-rose-500/15 text-rose-400 font-mono font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">2</span>
+                        <span><strong>2-Mistake Stop & 7-Day Log:</strong> Stops immediately on your <strong>2nd mistake</strong> and saves your score to LocalStorage (auto-pruned after 7 days).</span>
+                    </li>
+                </ul>
+            </div>
+
+            <button id="start-game-btn" type="button" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold text-base sm:text-lg shadow-lg shadow-sky-500/25 transition-all transform active:scale-[0.99] flex items-center justify-center gap-2.5 cursor-pointer">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM9.555 7.168A1 1 0 008 8v4a1 1 0 001.555.832l3-2a1 1 0 000-1.664l-3-2z" clip-rule="evenodd" />
+                </svg>
+                Start Practice Session
+            </button>
+        </section>
+
+        <!-- VIEW 2: ACTIVE GAMEPLAY STAGE -->
+        <section id="view-game" class="hidden flex-col gap-4">
+
+            <!-- Focal Display Stage -->
+            <div id="stage-card" class="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-2xl flex flex-col items-center justify-between min-h-[235px] sm:min-h-[260px] relative overflow-hidden transition-colors duration-300">
+
+                <!-- Top Phase Banner -->
+                <div class="w-full flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span id="phase-badge" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-sky-500/15 text-sky-400 border border-sky-500/30">
+                            Watch & Listen
+                        </span>
+                        <span id="stage-order-reminder" class="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-slate-800 text-slate-300 border border-slate-700">
+                            Forward →
+                        </span>
+                    </div>
+                    <span id="sequence-progress-text" class="text-xs font-mono text-slate-400">
+                        Item 1 of 1
+                    </span>
+                </div>
+
+                <!-- Central Character / Input Display -->
+                <div class="my-auto py-3 flex flex-col items-center justify-center w-full">
+                    <!-- Presenting Single Item Box -->
+                    <div id="digit-presenter" class="h-28 sm:h-32 flex items-center justify-center">
+                        <span id="active-digit-char" class="font-mono font-extrabold text-7xl sm:text-8xl text-white tracking-tight">
+                            •
+                        </span>
+                    </div>
+
+                    <!-- User Recall Input Slots (Shown during input & feedback phases) -->
+                    <div id="recall-container" class="hidden w-full flex-col items-center gap-3">
+                        <div id="digit-slots" class="flex flex-wrap items-center justify-center gap-2 sm:gap-2.5">
+                            <!-- Slots injected dynamically -->
+                        </div>
+                        <p id="feedback-subtext" class="text-xs sm:text-sm font-medium text-slate-400 text-center min-h-[20px]">
+                            Enter the items in order
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Bottom Progress Bar -->
+                <div class="w-full bg-slate-800/80 h-1.5 rounded-full overflow-hidden">
+                    <div id="stage-progress-bar" class="bg-gradient-to-r from-sky-400 to-indigo-500 h-full w-0 transition-all duration-200"></div>
+                </div>
+            </div>
+
+            <!-- Adaptive Input Controls (Numeric Keypad / Alphabet QWERTY / Alphanumeric + Speech) -->
+            <div id="keypad-section" class="bg-slate-900/90 border border-slate-800 rounded-3xl p-4 sm:p-5 shadow-xl transition-opacity duration-200">
+
+                <!-- Voice Input Bar (If SpeechRecognition supported) -->
+                <div id="speech-input-bar" class="hidden mb-3 flex items-center justify-between gap-2 bg-slate-950/80 border border-slate-800 rounded-2xl px-3.5 py-2">
+                    <div class="flex items-center gap-2 overflow-hidden">
+                        <span class="text-xs text-slate-400 truncate" id="speech-transcript-hint">Tap mic to speak sequence aloud</span>
+                    </div>
+                    <button id="mic-btn" type="button" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-all cursor-pointer">
+                        <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M7 4a3 3 0 016 0v4a3 3 0 11-6 0V4zm4 10.93A7.001 7.001 0 0017 8a1 1 0 10-2 0A5 5 0 015 8a1 1 0 00-2 0 7.001 7.001 0 006 6.93V17H6a1 1 0 100 2h8a1 1 0 100-2h-3v-2.07z" clip-rule="evenodd" />
+                        </svg>
+                        <span id="mic-btn-label">Speak</span>
+                    </button>
+                </div>
+
+                <!-- Dynamic Keypad Container (Rendered based on Digits Only / Alphabets Only / Both) -->
+                <div id="dynamic-keypad-container" class="w-full">
+                    <!-- Injected by renderAdaptiveKeypad() -->
+                </div>
+
+                <div class="mt-3 flex items-center justify-between text-[11px] text-slate-500 px-1">
+                    <span id="keyboard-tip-text">Tip: Use keyboard keys (0–9) & Backspace</span>
+                    <button id="abort-game-btn" type="button" class="text-slate-400 hover:text-rose-400 underline transition-colors cursor-pointer">End Session</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- VIEW 3: GAME OVER / PERFORMANCE SUMMARY -->
+        <section id="view-gameover" class="hidden bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl flex-col gap-5">
+            <div class="text-center space-y-2">
+                <span id="gameover-mode-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-rose-500/15 text-rose-400 border border-rose-500/30">
+                    Session Complete • 2 Mistakes Reached
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-white">Memory Span Result</h2>
+            </div>
+
+            <!-- Score Highlight Cards -->
+            <div class="grid grid-cols-3 gap-3">
+                <div class="bg-gradient-to-b from-sky-500/15 to-slate-950 border border-sky-500/30 rounded-2xl p-4 text-center">
+                    <span class="text-xs font-semibold text-sky-300 uppercase tracking-wide block">Max Score</span>
+                    <span id="final-max-score" class="font-mono font-extrabold text-3xl sm:text-4xl text-white mt-1 block">0</span>
+                    <span class="text-[11px] text-slate-400">span achieved</span>
+                </div>
+
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-center">
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wide block">Reached</span>
+                    <span id="final-level-reached" class="font-mono font-extrabold text-3xl sm:text-4xl text-indigo-400 mt-1 block">1</span>
+                    <span class="text-[11px] text-slate-400">span level</span>
+                </div>
+
+                <div class="bg-slate-950 border border-slate-800 rounded-2xl p-4 text-center">
+                    <span class="text-xs font-semibold text-slate-400 uppercase tracking-wide block">Correct</span>
+                    <span id="final-rounds-passed" class="font-mono font-extrabold text-3xl sm:text-4xl text-emerald-400 mt-1 block">0</span>
+                    <span class="text-[11px] text-slate-400">sequences</span>
+                </div>
+            </div>
+
+            <!-- Round-by-Round Log -->
+            <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Session Sequence Log</h3>
+                    <span id="gameover-order-note" class="text-xs text-slate-500">Shown vs. Your Recall</span>
+                </div>
+                <div id="history-log-list" class="max-h-52 overflow-y-auto space-y-2 pr-1">
+                    <!-- History items injected dynamically -->
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row gap-3">
+                <button id="play-again-btn" type="button" class="flex-1 py-4 px-6 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold text-base shadow-lg shadow-sky-500/25 transition-all transform active:scale-[0.99] flex items-center justify-center gap-2 cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    Practice Again
+                </button>
+                <button id="view-saved-history-btn" type="button" class="py-4 px-5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer">
+                    <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    7-Day History
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full py-3 px-4 text-center text-xs text-slate-500 border-t border-slate-900">
+        Working Memory Span Trainer • Digits, Alphabets, Forward & Reverse • 7-Day LocalStorage History
+    </footer>
+
+    <!-- Rules Modal (Accessible anytime via ? button) -->
+    <div id="rules-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-pop-in">
+            <div class="flex items-center justify-between">
+                <h3 class="text-lg font-bold text-white">How Working Memory Span Works</h3>
+                <button id="close-rules-btn" type="button" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            <div class="space-y-3 text-sm text-slate-300 leading-relaxed">
+                <p>1. <strong>Character Modes:</strong> Choose <code class="text-sky-400 font-mono">Digits Only</code> (0–9), <code class="text-sky-400 font-mono">Alphabets Only</code> (A–Z), or <code class="text-sky-400 font-mono">Digits + Alphabets</code>.</p>
+                <p>2. <strong>Forward vs. Reverse Order:</strong> In <strong>Forward</strong> mode, repeat the exact sequence (<code class="text-slate-200 font-mono">1 2 6 2</code> → <code class="text-emerald-400 font-mono">1 2 6 2</code>). In <strong>Reverse</strong> mode, enter it backwards (<code class="text-slate-200 font-mono">1 2 6 2</code> → <code class="text-amber-400 font-mono">2 6 2 1</code>).</p>
+                <p>3. <strong>Two Trials & Two-Mistake Limit:</strong> Each span length gives 2 sequences before advancing. On your <strong>2nd mistake</strong>, the session ends and saves your highest completed span to your 7-day history.</p>
+            </div>
+            <button id="got-it-rules-btn" type="button" class="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition-colors cursor-pointer">
+                Got It
+            </button>
+        </div>
+    </div>
+
+    <!-- 7-Day LocalStorage History Modal -->
+    <div id="history-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-3xl max-w-xl w-full p-6 shadow-2xl flex flex-col gap-4 max-h-[85vh] animate-pop-in">
+            <div class="flex items-center justify-between gap-2">
+                <div>
+                    <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                        <svg class="w-5 h-5 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        7-Day Training History
+                    </h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Auto-flushes records older than 7 days from LocalStorage</p>
+                </div>
+                <button id="close-history-btn" type="button" class="p-1.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white cursor-pointer">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Saved Records List -->
+            <div id="stored-history-container" class="flex-1 overflow-y-auto space-y-2 pr-1 min-h-[160px]">
+                <!-- Dynamically populated from pruned LocalStorage -->
+            </div>
+
+            <div class="pt-3 border-t border-slate-800 flex items-center justify-between gap-3">
+                <button id="clear-history-btn" type="button" class="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs font-semibold transition-colors cursor-pointer">
+                    Clear All History
+                </button>
+                <button id="done-history-btn" type="button" class="px-5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition-colors cursor-pointer">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Cognitive Working Memory Span Trainer
+         */
+
+        const STORAGE_KEY = 'cognitive_span_history_v1';
+        const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+        const CHARSET_LABELS = {
+            DIGITS: 'Digits Only',
+            ALPHABETS: 'Alphabets Only',
+            BOTH: 'Digits + Alphabets'
+        };
+
+        const DIGITS_POOL = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+        const ALPHABETS_POOL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+        function getPrunedHistory() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return [];
+                const parsed = JSON.parse(raw);
+                if (!Array.isArray(parsed)) return [];
+
+                const now = Date.now();
+                const validEntries = parsed.filter(entry => {
+                    const entryTime = typeof entry.epochMs === 'number'
+                        ? entry.epochMs
+                        : Date.parse(entry.timestamp);
+                    return !isNaN(entryTime) && (now - entryTime) <= SEVEN_DAYS_MS;
+                });
+
+                if (validEntries.length !== parsed.length) {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(validEntries));
+                }
+                return validEntries;
+            } catch (e) {
+                return [];
+            }
+        }
+
+        function saveSessionToHistory(score) {
+            try {
+                const current = getPrunedHistory();
+                const now = new Date();
+                const formattedTimestamp = now.toLocaleString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                    hour: 'numeric',
+                    minute: '2-digit',
+                    hour12: true
+                });
+
+                const newRecord = {
+                    id: `${now.getTime()}-${Math.random().toString(36).slice(2, 7)}`,
+                    epochMs: now.getTime(),
+                    timestamp: formattedTimestamp,
+                    characterType: CHARSET_LABELS[state.charSet],
+                    direction: state.isReversed ? 'Reverse' : 'Forward',
+                    score: score
+                };
+
+                const updated = [newRecord, ...current];
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+                updateHistoryBadge();
+            } catch (e) {}
+        }
+
+        const state = {
+            digitCount: 1,
+            trialInLevel: 1,
+            mistakes: 0,
+            maxCompletedDigits: 0,
+            roundsPassed: 0,
+
+            charSet: 'DIGITS',
+            isReversed: false,
+
+            phase: 'IDLE',
+            currentSequence: [],
+            userInput: [],
+            history: [],
+
+            paceMs: 800,
+            voiceEnabled: true,
+            blindMode: false,
+
+            activeTimers: [],
+            sessionToken: 0,
+            isListening: false,
+            keepListening: false
+        };
+
+        const el = {
+            viewStart: document.getElementById('view-start'),
+            viewGame: document.getElementById('view-game'),
+            viewGameover: document.getElementById('view-gameover'),
+
+            hudDirectionPill: document.getElementById('hud-direction-pill'),
+            hudDirectionArrow: document.getElementById('hud-direction-arrow'),
+            hudDirectionText: document.getElementById('hud-direction-text'),
+            hudDigitCount: document.getElementById('hud-digit-count'),
+            hudTrial: document.getElementById('hud-trial'),
+            hudStrikes: document.getElementById('hud-strikes'),
+            hudHistoryCount: document.getElementById('hud-history-count'),
+
+            charsetBtns: document.querySelectorAll('.charset-btn'),
+            toggleDirectionBtn: document.getElementById('toggle-direction-btn'),
+            directionIcon: document.getElementById('direction-icon'),
+            directionLabel: document.getElementById('direction-label'),
+            startModeSummary: document.getElementById('start-mode-summary'),
+            ruleDirectionDesc: document.getElementById('rule-direction-desc'),
+
+            paceSlider: document.getElementById('pace-slider'),
+            paceLabel: document.getElementById('pace-label'),
+            toggleVoiceBtn: document.getElementById('toggle-voice-btn'),
+            testVoiceBtn: document.getElementById('test-voice-btn'),
+            voiceIconOn: document.getElementById('voice-icon-on'),
+            voiceIconOff: document.getElementById('voice-icon-off'),
+            voiceStatusText: document.getElementById('voice-status-text'),
+            toggleBlindBtn: document.getElementById('toggle-blind-btn'),
+            blindStatusText: document.getElementById('blind-status-text'),
+
+            rulesModal: document.getElementById('rules-modal'),
+            openRulesBtn: document.getElementById('open-rules-btn'),
+            closeRulesBtn: document.getElementById('close-rules-btn'),
+            gotItRulesBtn: document.getElementById('got-it-rules-btn'),
+
+            historyModal: document.getElementById('history-modal'),
+            openHistoryBtn: document.getElementById('open-history-btn'),
+            viewSavedHistoryBtn: document.getElementById('view-saved-history-btn'),
+            closeHistoryBtn: document.getElementById('close-history-btn'),
+            doneHistoryBtn: document.getElementById('done-history-btn'),
+            clearHistoryBtn: document.getElementById('clear-history-btn'),
+            storedHistoryContainer: document.getElementById('stored-history-container'),
+
+            stageCard: document.getElementById('stage-card'),
+            phaseBadge: document.getElementById('phase-badge'),
+            stageOrderReminder: document.getElementById('stage-order-reminder'),
+            seqProgressText: document.getElementById('sequence-progress-text'),
+            digitPresenter: document.getElementById('digit-presenter'),
+            activeDigitChar: document.getElementById('active-digit-char'),
+            recallContainer: document.getElementById('recall-container'),
+            digitSlots: document.getElementById('digit-slots'),
+            feedbackSubtext: document.getElementById('feedback-subtext'),
+            stageProgressBar: document.getElementById('stage-progress-bar'),
+
+            keypadSection: document.getElementById('keypad-section'),
+            dynamicKeypadContainer: document.getElementById('dynamic-keypad-container'),
+            keyboardTipText: document.getElementById('keyboard-tip-text'),
+            speechInputBar: document.getElementById('speech-input-bar'),
+            micBtn: document.getElementById('mic-btn'),
+            micBtnLabel: document.getElementById('mic-btn-label'),
+            speechHint: document.getElementById('speech-transcript-hint'),
+
+            startGameBtn: document.getElementById('start-game-btn'),
+            abortGameBtn: document.getElementById('abort-game-btn'),
+            playAgainBtn: document.getElementById('play-again-btn'),
+
+            gameoverModeBadge: document.getElementById('gameover-mode-badge'),
+            gameoverOrderNote: document.getElementById('gameover-order-note'),
+            finalMaxScore: document.getElementById('final-max-score'),
+            finalLevelReached: document.getElementById('final-level-reached'),
+            finalRoundsPassed: document.getElementById('final-rounds-passed'),
+            historyLogList: document.getElementById('history-log-list')
+        };
+
+        // ==========================================
+        // 4. AUDIO & SPEECH SYNTHESIS ENGINE
+        // ==========================================
+        let audioCtx = null;
+        let selectedVoice = null;
+        let synthStallKeepalive = null;  // Workaround for Chrome/Safari speechSynthesis stall bug
+
+        function ensureAudioContext() {
+            if (!audioCtx) {
+                const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (AudioContextClass) {
+                    audioCtx = new AudioContextClass();
+                }
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume().catch(() => {});
+            }
+        }
+
+        // Chrome has a known bug where speechSynthesis pauses after ~15s of page idle.
+        // Calling pause()/resume() every 10s prevents it from stalling mid-sequence.
+        function startSynthKeepalive() {
+            stopSynthKeepalive();
+            if (!('speechSynthesis' in window)) return;
+            synthStallKeepalive = setInterval(() => {
+                if (window.speechSynthesis.speaking) {
+                    window.speechSynthesis.pause();
+                    window.speechSynthesis.resume();
+                }
+            }, 10000);
+        }
+
+        function stopSynthKeepalive() {
+            if (synthStallKeepalive) {
+                clearInterval(synthStallKeepalive);
+                synthStallKeepalive = null;
+            }
+        }
+
+        function selectPreferredVoice() {
+            if (!('speechSynthesis' in window)) return null;
+            const voices = window.speechSynthesis.getVoices();
+            if (!voices || voices.length === 0) return null;
+
+            // Prefer offline/local voices first so the game works without internet,
+            // then fall back to online Google/Microsoft voices.
+            const preferredNames = [
+                'Samantha',          // macOS local — most reliable offline
+                'Daniel',            // macOS local UK
+                'Moira',             // macOS local Irish
+                'Karen',             // macOS local Australian
+                'Alex',              // macOS local
+                'Google US English',
+                'Google UK English Female',
+                'Google UK English Male',
+                'Microsoft Aria Online (Natural) - English (United States)',
+                'Microsoft Jenny Online (Natural) - English (United States)'
+            ];
+
+            for (const name of preferredNames) {
+                const match = voices.find(v => v.name === name);
+                if (match) return match;
+            }
+
+            // Prefer local (offline-capable) English voices over network-dependent ones
+            const localEn = voices.find(v =>
+                /^en(-|_|$)/i.test(v.lang) &&
+                v.localService === true &&
+                !/espeak|festival|zarvox|whisper|bad news|bells|boing|bubbles|cellos|deranged|hysterical|organ|pipe|trinoids|wobble/i.test(v.name)
+            );
+            if (localEn) return localEn;
+
+            const enVoice = voices.find(v =>
+                /^en(-|_|$)/i.test(v.lang) &&
+                !/espeak|festival|zarvox|whisper|bad news|bells|boing|bubbles|cellos|deranged|hysterical|organ|pipe|trinoids|wobble/i.test(v.name)
+            );
+            return enVoice || voices[0];
+        }
+
+        if ('speechSynthesis' in window) {
+            selectedVoice = selectPreferredVoice();
+            window.speechSynthesis.onvoiceschanged = () => {
+                selectedVoice = selectPreferredVoice();
+            };
+        }
+
+        function resetSpeechQueue() {
+            stopSynthKeepalive();
+            if ('speechSynthesis' in window) {
+                try {
+                    window.speechSynthesis.cancel();
+                } catch (e) {}
+            }
+        }
+
+        function playTone(type) {
+            try {
+                ensureAudioContext();
+                if (!audioCtx) return;
+
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'tick') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(520, now);
+                    gain.gain.setValueAtTime(0.05, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                } else if (type === 'tap') {
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(640, now);
+                    gain.gain.setValueAtTime(0.06, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                    osc.start(now);
+                    osc.stop(now + 0.06);
+                } else if (type === 'correct') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now);
+                    osc.frequency.setValueAtTime(659.25, now + 0.09);
+                    osc.frequency.setValueAtTime(783.99, now + 0.18);
+                    gain.gain.setValueAtTime(0.1, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } else if (type === 'wrong') {
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.linearRampToValueAtTime(150, now + 0.28);
+                    gain.gain.setValueAtTime(0.09, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+                    osc.start(now);
+                    osc.stop(now + 0.32);
+                } else if (type === 'ready') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(880, now);
+                    gain.gain.setValueAtTime(0.05, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                    osc.start(now);
+                    osc.stop(now + 0.12);
+                }
+            } catch (e) {}
+        }
+
+        function speakItem(char, options = {}) {
+            const allowWhileMuted = Boolean(options.force);
+            if (!state.voiceEnabled && !allowWhileMuted) {
+                playTone('tick');
+                return;
+            }
+            if ('speechSynthesis' in window) {
+                try {
+                    if (options.cancelFirst) {
+                        window.speechSynthesis.cancel();
+                    }
+                    const spokenText = /^[A-Z]$/.test(char) ? char.toLowerCase() : String(char);
+                    const utterance = new SpeechSynthesisUtterance(spokenText);
+                    if (!selectedVoice) {
+                        selectedVoice = selectPreferredVoice();
+                    }
+                    if (selectedVoice) {
+                        utterance.voice = selectedVoice;
+                        utterance.lang = selectedVoice.lang || 'en-US';
+                    } else {
+                        utterance.lang = 'en-US';
+                    }
+                    utterance.rate = 0.95;
+                    utterance.pitch = 1.0;
+                    utterance.volume = 0.95;
+
+                    // If synthesis errors (e.g. network voice unavailable), fall back to tone
+                    utterance.onerror = (e) => {
+                        // Suppress benign 'interrupted' errors (happen on cancel())
+                        if (e && e.error && e.error !== 'interrupted' && e.error !== 'canceled') {
+                            playTone('tick');
+                        }
+                    };
+
+                    window.speechSynthesis.speak(utterance);
+                    startSynthKeepalive();
+                } catch (err) {
+                    playTone('tick');
+                }
+            } else {
+                playTone('tick');
+            }
+        }
+
+        function runVoiceTest() {
+            ensureAudioContext();
+            resetSpeechQueue();
+
+            if (!('speechSynthesis' in window)) {
+                showVoiceTestFeedback('Speech synthesis not supported in this browser.', false);
+                return;
+            }
+
+            // Re-select voice in case voices loaded after page init
+            selectedVoice = selectPreferredVoice();
+
+            const sample = state.charSet === 'ALPHABETS' ? ['A', 'B', 'C'] : ['3', '7', '9'];
+            const voiceName = selectedVoice ? selectedVoice.name : 'default';
+            const isLocal = selectedVoice ? selectedVoice.localService : false;
+
+            showVoiceTestFeedback(`Testing voice: ${voiceName}${isLocal ? ' (offline)' : ' (online)'}…`, true);
+
+            sample.forEach((item, idx) => {
+                setTimeout(() => {
+                    speakItem(item, { force: true });
+                }, idx * 550);
+            });
+
+            // Show final status after all items should have played
+            setTimeout(() => {
+                showVoiceTestFeedback(
+                    isLocal
+                        ? `✓ Voice ready (${voiceName}) — works offline`
+                        : `✓ Voice ready (${voiceName}) — requires internet`,
+                    true
+                );
+            }, sample.length * 550 + 600);
+        }
+
+        function showVoiceTestFeedback(message, success) {
+            const btn = el.testVoiceBtn;
+            const original = btn.textContent;
+            btn.textContent = message.length > 30 ? 'See console' : message;
+            btn.className = success
+                ? 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-emerald-900/40 border-emerald-700/60 text-emerald-300 cursor-pointer'
+                : 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-rose-900/40 border-rose-700/60 text-rose-300 cursor-pointer';
+            setTimeout(() => {
+                btn.textContent = 'Test Voice';
+                btn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200 cursor-pointer';
+            }, 3500);
+        }
+
+        // ==========================================
+        // 5. VOICE RECOGNITION (FIXED CONTINUOUS LISTENING)
+        // ==========================================
+        const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+        let recognition = null;
+        let lastProcessedResultIndex = 0;
+        let speechRecognitionDisabled = false; // Set true on unrecoverable errors
+
+        function setMicVisualState(active) {
+            if (!el.micBtn) return;
+            if (active) {
+                el.micBtn.classList.add('bg-rose-600', 'animate-pulse-ring');
+                el.micBtn.classList.remove('bg-indigo-600');
+                el.micBtnLabel.textContent = 'Stop';
+            } else {
+                el.micBtn.classList.remove('bg-rose-600', 'animate-pulse-ring');
+                el.micBtn.classList.add('bg-indigo-600');
+                el.micBtnLabel.textContent = 'Speak';
+            }
+        }
+
+        // Permanently disable mic input on unrecoverable errors (network, permission denied, etc.)
+        function disableSpeechRecognitionPermanently(message) {
+            speechRecognitionDisabled = true;
+            state.keepListening = false;
+            state.isListening = false;
+            if (el.micBtn) {
+                el.micBtn.disabled = true;
+                el.micBtn.classList.add('opacity-40');
+                el.micBtnLabel.textContent = 'Unavailable';
+            }
+            if (el.speechHint) {
+                el.speechHint.textContent = message;
+            }
+        }
+
+        function startSpeechInput() {
+            if (!recognition || state.phase !== 'INPUT' || speechRecognitionDisabled) return;
+            lastProcessedResultIndex = 0;
+            state.keepListening = true;
+            try {
+                recognition.start();
+            } catch (e) {
+                if (e && e.name === 'InvalidStateError') {
+                    // Already started — treat as running
+                    state.isListening = true;
+                    setMicVisualState(true);
+                } else {
+                    state.keepListening = false;
+                    el.speechHint.textContent = 'Microphone could not start. Check browser permissions.';
+                }
+            }
+        }
+
+        function stopSpeechInput() {
+            state.keepListening = false;
+            if (recognition && state.isListening) {
+                try {
+                    recognition.stop();
+                } catch (e) {}
+            }
+            state.isListening = false;
+            setMicVisualState(false);
+        }
+
+        if (SpeechRecognitionAPI) {
+            el.speechInputBar.classList.remove('hidden');
+            recognition = new SpeechRecognitionAPI();
+            recognition.lang = 'en-US';
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.maxAlternatives = 1;
+
+            recognition.onstart = () => {
+                state.isListening = true;
+                setMicVisualState(true);
+                el.speechHint.textContent = state.isReversed
+                    ? 'Listening… speak items in REVERSE order'
+                    : 'Listening… speak items in FORWARD order';
+            };
+
+            recognition.onresult = (event) => {
+                if (state.phase !== 'INPUT') {
+                    stopSpeechInput();
+                    return;
+                }
+
+                let interimTranscript = '';
+
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    const res = event.results[i];
+                    const text = res[0].transcript;
+
+                    if (res.isFinal) {
+                        if (i >= lastProcessedResultIndex) {
+                            lastProcessedResultIndex = i + 1;
+                            const parsedChars = extractItemsFromSpeech(text);
+                            el.speechHint.textContent = `Heard: "${text.trim()}"`;
+
+                            for (const ch of parsedChars) {
+                                if (state.userInput.length < state.digitCount) {
+                                    handleItemEntry(ch);
+                                }
+                            }
+
+                            if (state.userInput.length >= state.digitCount) {
+                                stopSpeechInput();
+                                return;
+                            }
+                        }
+                    } else {
+                        interimTranscript += text;
+                    }
+                }
+
+                if (interimTranscript.trim()) {
+                    el.speechHint.textContent = `Listening: "${interimTranscript.trim()}…"`;
+                }
+            };
+
+            recognition.onerror = (event) => {
+                const err = event && event.error ? event.error : 'unknown';
+
+                if (err === 'not-allowed' || err === 'service-not-allowed') {
+                    // Mic permission denied — permanent until user changes browser setting
+                    disableSpeechRecognitionPermanently(
+                        'Mic access blocked. Allow microphone in browser settings, then reload.'
+                    );
+
+                } else if (err === 'audio-capture') {
+                    // No physical microphone
+                    disableSpeechRecognitionPermanently(
+                        'No microphone found. Use the keypad to enter your answer.'
+                    );
+
+                } else if (err === 'network') {
+                    // Speech recognition API needs network access (e.g. Chrome's cloud STT).
+                    // Don't disable permanently — network may come back; let user retry.
+                    state.keepListening = false;
+                    setMicVisualState(false);
+                    el.speechHint.textContent =
+                        'Speech service needs internet. Use keypad now — tap Speak again when online.';
+
+                } else if (err === 'no-speech') {
+                    // Benign — user just didn't say anything yet
+                    el.speechHint.textContent = 'No speech heard yet — keep speaking or tap Stop.';
+
+                } else if (err === 'aborted') {
+                    // Intentional cancel — do nothing
+                } else {
+                    // Unexpected error — allow retry
+                    state.keepListening = false;
+                    setMicVisualState(false);
+                    el.speechHint.textContent = `Speech error (${err}). Tap Speak to retry or use keypad.`;
+                }
+            };
+
+            recognition.onend = () => {
+                state.isListening = false;
+                if (
+                    state.keepListening &&
+                    !speechRecognitionDisabled &&
+                    state.phase === 'INPUT' &&
+                    state.userInput.length < state.digitCount
+                ) {
+                    lastProcessedResultIndex = 0;
+                    setTimeout(() => {
+                        if (state.keepListening && state.phase === 'INPUT' && !speechRecognitionDisabled) {
+                            try {
+                                recognition.start();
+                            } catch (e) {
+                                state.keepListening = false;
+                                setMicVisualState(false);
+                            }
+                        }
+                    }, 120);
+                } else {
+                    state.keepListening = false;
+                    setMicVisualState(false);
+                }
+            };
+        }
+
+        function extractItemsFromSpeech(text) {
+            const wordMap = {
+                'zero': '0', 'oh': '0',
+                'one': '1', 'won': '1',
+                'two': '2', 'to': '2', 'too': '2',
+                'three': '3',
+                'four': '4', 'for': '4',
+                'five': '5',
+                'six': '6',
+                'seven': '7',
+                'eight': '8', 'ate': '8',
+                'nine': '9',
+                'ay': 'A', 'alpha': 'A',
+                'bee': 'B', 'be': 'B', 'bravo': 'B',
+                'see': 'C', 'sea': 'C', 'charlie': 'C',
+                'dee': 'D', 'delta': 'D',
+                'echo': 'E',
+                'ef': 'F', 'foxtrot': 'F',
+                'gee': 'G', 'golf': 'G',
+                'aitch': 'H', 'hotel': 'H',
+                'eye': 'I', 'india': 'I',
+                'jay': 'J', 'juliet': 'J',
+                'kay': 'K', 'kilo': 'K',
+                'el': 'L', 'lima': 'L',
+                'em': 'M', 'mike': 'M',
+                'en': 'N', 'november': 'N',
+                'oscar': 'O',
+                'pea': 'P', 'pee': 'P', 'papa': 'P',
+                'cue': 'Q', 'queue': 'Q', 'quebec': 'Q',
+                'are': 'R', 'romeo': 'R',
+                'ess': 'S', 'sierra': 'S',
+                'tea': 'T', 'tee': 'T', 'tango': 'T',
+                'you': 'U', 'uniform': 'U',
+                'vee': 'V', 'victor': 'V',
+                'double': 'W', 'whiskey': 'W',
+                'ex': 'X', 'xray': 'X',
+                'why': 'Y', 'yankee': 'Y',
+                'zee': 'Z', 'zed': 'Z', 'zulu': 'Z'
+            };
+
+            const cleaned = text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ');
+            const tokens = cleaned.split(/\s+/).filter(Boolean);
+            const items = [];
+
+            for (const token of tokens) {
+                if (/^[0-9a-z]$/.test(token)) {
+                    items.push(token.toUpperCase());
+                } else if (/^\d+$/.test(token)) {
+                    for (const ch of token) items.push(ch);
+                } else if (wordMap[token]) {
+                    items.push(wordMap[token]);
+                }
+            }
+
+            return items.filter(ch => isCharAllowedInMode(ch));
+        }
+
+        function isCharAllowedInMode(ch) {
+            if (state.charSet === 'DIGITS') return /^[0-9]$/.test(ch);
+            if (state.charSet === 'ALPHABETS') return /^[A-Z]$/.test(ch);
+            return /^[0-9A-Z]$/.test(ch);
+        }
+
+        // ==========================================
+        // 6. ADAPTIVE ON-SCREEN KEYPAD RENDERER
+        // ==========================================
+        function renderAdaptiveKeypad() {
+            const container = el.dynamicKeypadContainer;
+            container.innerHTML = '';
+
+            if (state.charSet === 'DIGITS') {
+                el.keyboardTipText.textContent = 'Tip: Type 0–9 & Backspace on keyboard';
+                container.innerHTML = `
+                    <div class="grid grid-cols-3 gap-2.5 sm:gap-3 max-w-sm mx-auto">
+                        ${['1','2','3','4','5','6','7','8','9'].map(d => `
+                            <button type="button" data-char="${d}" class="keypad-btn py-3.5 sm:py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none font-mono font-bold text-xl sm:text-2xl text-white cursor-pointer">${d}</button>
+                        `).join('')}
+                        <button id="keypad-backspace" type="button" class="keypad-btn py-3.5 sm:py-4 rounded-2xl bg-slate-800/70 hover:bg-rose-950/60 border border-slate-700/70 disabled:opacity-40 disabled:pointer-events-none text-slate-300 hover:text-rose-300 flex items-center justify-center cursor-pointer" aria-label="Delete last">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z" />
+                            </svg>
+                        </button>
+                        <button type="button" data-char="0" class="keypad-btn py-3.5 sm:py-4 rounded-2xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none font-mono font-bold text-xl sm:text-2xl text-white cursor-pointer">0</button>
+                        <button id="keypad-submit" type="button" class="keypad-btn py-3.5 sm:py-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:pointer-events-none text-white font-bold text-sm sm:text-base flex items-center justify-center gap-1 cursor-pointer">
+                            <span>Check</span>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                            </svg>
+                        </button>
+                    </div>
+                `;
+            } else if (state.charSet === 'ALPHABETS') {
+                el.keyboardTipText.textContent = 'Tip: Type A–Z & Backspace on keyboard';
+                const row1 = ['Q','W','E','R','T','Y','U','I','O','P'];
+                const row2 = ['A','S','D','F','G','H','J','K','L'];
+                const row3 = ['Z','X','C','V','B','N','M'];
+
+                container.innerHTML = `
+                    <div class="flex flex-col gap-2 max-w-lg mx-auto">
+                        <div class="grid grid-cols-10 gap-1.5">
+                            ${row1.map(ch => `<button type="button" data-char="${ch}" class="keypad-btn py-3 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none font-mono font-bold text-sm sm:text-base text-white cursor-pointer">${ch}</button>`).join('')}
+                        </div>
+                        <div class="grid grid-cols-9 gap-1.5 px-3">
+                            ${row2.map(ch => `<button type="button" data-char="${ch}" class="keypad-btn py-3 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none font-mono font-bold text-sm sm:text-base text-white cursor-pointer">${ch}</button>`).join('')}
+                        </div>
+                        <div class="grid grid-cols-9 gap-1.5">
+                            <button id="keypad-backspace" type="button" class="keypad-btn py-3 rounded-xl bg-slate-800/80 hover:bg-rose-950/60 border border-slate-700/70 disabled:opacity-40 disabled:pointer-events-none text-slate-300 hover:text-rose-300 flex items-center justify-center cursor-pointer" aria-label="Backspace">
+                                ⌫
+                            </button>
+                            ${row3.map(ch => `<button type="button" data-char="${ch}" class="keypad-btn py-3 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none font-mono font-bold text-sm sm:text-base text-white cursor-pointer">${ch}</button>`).join('')}
+                            <button id="keypad-submit" type="button" class="keypad-btn py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:pointer-events-none text-white font-bold text-xs flex items-center justify-center cursor-pointer" aria-label="Check">
+                                ✓
+                            </button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                el.keyboardTipText.textContent = 'Tip: Type 0–9 or A–Z & Backspace on keyboard';
+                const numRow = ['1','2','3','4','5','6','7','8','9','0'];
+                const row1 = ['Q','W','E','R','T','Y','U','I','O','P'];
+                const row2 = ['A','S','D','F','G','H','J','K','L'];
+                const row3 = ['Z','X','C','V','B','N','M'];
+
+                container.innerHTML = `
+                    <div class="flex flex-col gap-1.5 max-w-lg mx-auto">
+                        <div class="grid grid-cols-10 gap-1">
+                            ${numRow.map(ch => `<button type="button" data-char="${ch}" class="keypad-btn py-2.5 rounded-lg bg-sky-950/70 border border-sky-800/60 hover:bg-sky-900/70 disabled:opacity-40 disabled:pointer-events-none font-mono font-bold text-xs sm:text-sm text-sky-200 cursor-pointer">${ch}</button>`).join('')}
+                        </div>
+                        <div class="grid grid-cols-10 gap-1">
+                            ${row1.map(ch => `<button type="button" data-char="${ch}" class="keypad-btn py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none font-mono font-bold text-xs sm:text-sm text-white cursor-pointer">${ch}</button>`).join('')}
+                        </div>
+                        <div class="grid grid-cols-9 gap-1 px-3">
+                            ${row2.map(ch => `<button type="button" data-char="${ch}" class="keypad-btn py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none font-mono font-bold text-xs sm:text-sm text-white cursor-pointer">${ch}</button>`).join('')}
+                        </div>
+                        <div class="grid grid-cols-9 gap-1">
+                            <button id="keypad-backspace" type="button" class="keypad-btn py-2.5 rounded-lg bg-slate-800/80 hover:bg-rose-950/60 border border-slate-700/70 disabled:opacity-40 disabled:pointer-events-none text-slate-300 hover:text-rose-300 font-bold text-xs flex items-center justify-center cursor-pointer" aria-label="Backspace">
+                                ⌫
+                            </button>
+                            ${row3.map(ch => `<button type="button" data-char="${ch}" class="keypad-btn py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none font-mono font-bold text-xs sm:text-sm text-white cursor-pointer">${ch}</button>`).join('')}
+                            <button id="keypad-submit" type="button" class="keypad-btn py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:pointer-events-none text-white font-bold text-xs flex items-center justify-center cursor-pointer" aria-label="Check">
+                                ✓
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.querySelectorAll('[data-char]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const ch = btn.getAttribute('data-char');
+                    handleItemEntry(ch);
+                });
+            });
+
+            const bsBtn = document.getElementById('keypad-backspace');
+            if (bsBtn) bsBtn.addEventListener('click', handleBackspace);
+
+            const subBtn = document.getElementById('keypad-submit');
+            if (subBtn) subBtn.addEventListener('click', evaluateAttempt);
+
+            setKeypadEnabled(state.phase === 'INPUT');
+        }
+
+        // ==========================================
+        // 7. TIMER & SEQUENCE GENERATION
+        // ==========================================
+        function clearAllTimers() {
+            state.activeTimers.forEach(id => clearTimeout(id));
+            state.activeTimers = [];
+            resetSpeechQueue();
+            stopSpeechInput();
+        }
+
+        function schedule(fn, delayMs, token) {
+            const id = setTimeout(() => {
+                if (token === state.sessionToken) {
+                    fn();
+                }
+            }, delayMs);
+            state.activeTimers.push(id);
+            return id;
+        }
+
+        function generateSequence(count) {
+            const seq = [];
+            for (let i = 0; i < count; i++) {
+                let pool;
+                if (state.charSet === 'DIGITS') {
+                    pool = DIGITS_POOL;
+                } else if (state.charSet === 'ALPHABETS') {
+                    pool = ALPHABETS_POOL;
+                } else {
+                    pool = Math.random() < 0.5 ? DIGITS_POOL : ALPHABETS_POOL;
+                }
+
+                let ch = pool[Math.floor(Math.random() * pool.length)];
+                if (i > 0 && ch === seq[i - 1]) {
+                    ch = pool[(pool.indexOf(ch) + 1) % pool.length];
+                }
+                seq.push(ch);
+            }
+            return seq;
+        }
+
+        // ==========================================
+        // 8. CORE GAME FLOW (FORWARD & REVERSE)
+        // ==========================================
+        function startNewGame() {
+            ensureAudioContext();
+            clearAllTimers();
+            state.sessionToken++;
+
+            state.digitCount = 1;
+            state.trialInLevel = 1;
+            state.mistakes = 0;
+            state.maxCompletedDigits = 0;
+            state.roundsPassed = 0;
+            state.history = [];
+            state.userInput = [];
+
+            // Reset transient speech recognition errors (e.g. network) so user can retry
+            // but keep it disabled if the error was permanent (permission denied / no mic)
+            if (speechRecognitionDisabled && el.micBtn && !el.micBtn.disabled) {
+                // Was never permanently disabled via disableSpeechRecognitionPermanently
+            } else if (speechRecognitionDisabled && el.micBtn) {
+                // Check if it was a network error (transient) vs permission (permanent)
+                // We re-enable if the hint doesn't mention permission or hardware
+                const hint = el.speechHint ? el.speechHint.textContent : '';
+                const isPermanent = /blocked|permission|no microphone/i.test(hint);
+                if (!isPermanent) {
+                    speechRecognitionDisabled = false;
+                    el.micBtn.disabled = false;
+                    el.micBtn.classList.remove('opacity-40');
+                    el.micBtnLabel.textContent = 'Speak';
+                    el.speechHint.textContent = 'Tap mic to speak sequence aloud';
+                }
+            }
+
+            renderAdaptiveKeypad();
+            updateHUD();
+            switchView('GAME');
+            beginRound();
+        }
+
+        function beginRound() {
+            const token = state.sessionToken;
+            state.phase = 'PRESENTING';
+            state.currentSequence = generateSequence(state.digitCount);
+            state.userInput = [];
+
+            stopSpeechInput();
+            updateHUD();
+            setKeypadEnabled(false);
+
+            el.stageCard.className = 'bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-2xl flex flex-col items-center justify-between min-h-[235px] sm:min-h-[260px] relative overflow-hidden transition-colors duration-300';
+            el.phaseBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-sky-500/15 text-sky-400 border border-sky-500/30';
+            el.phaseBadge.textContent = state.blindMode ? 'Listen Carefully' : 'Watch & Listen';
+
+            if (state.isReversed) {
+                el.stageOrderReminder.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40';
+                el.stageOrderReminder.textContent = '⇄ Reverse Mode';
+            } else {
+                el.stageOrderReminder.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-sky-500/15 text-sky-300 border border-sky-500/30';
+                el.stageOrderReminder.textContent = '→ Forward Mode';
+            }
+
+            el.seqProgressText.textContent = `0 of ${state.digitCount}`;
+            el.stageProgressBar.style.width = '0%';
+
+            el.recallContainer.classList.add('hidden');
+            el.recallContainer.classList.remove('flex');
+            el.digitPresenter.classList.remove('hidden');
+            el.activeDigitChar.textContent = 'Get Ready';
+            el.activeDigitChar.className = 'font-sans font-bold text-2xl sm:text-3xl text-slate-400 tracking-normal';
+
+            const initialDelay = 650;
+            const stepInterval = state.paceMs;
+            const visibleDuration = Math.floor(stepInterval * 0.72);
+
+            state.currentSequence.forEach((item, index) => {
+                const showTime = initialDelay + (index * stepInterval);
+                const hideTime = showTime + visibleDuration;
+
+                schedule(() => {
+                    el.seqProgressText.textContent = `Item ${index + 1} of ${state.digitCount}`;
+                    const pct = Math.round(((index + 1) / state.digitCount) * 100);
+                    el.stageProgressBar.style.width = `${pct}%`;
+
+                    if (state.blindMode) {
+                        el.activeDigitChar.textContent = '🔊';
+                        el.activeDigitChar.className = 'text-6xl sm:text-7xl animate-pop-in';
+                    } else {
+                        el.activeDigitChar.textContent = item;
+                        el.activeDigitChar.className = 'font-mono font-extrabold text-7xl sm:text-8xl text-white tracking-tight animate-pop-in';
+                    }
+
+                    speakItem(item, { cancelFirst: index === 0 });
+                }, showTime, token);
+
+                schedule(() => {
+                    el.activeDigitChar.textContent = '';
+                }, hideTime, token);
+            });
+
+            const totalPresentationTime = initialDelay + (state.digitCount * stepInterval) + 120;
+            schedule(() => {
+                enterRecallPhase();
+            }, totalPresentationTime, token);
+        }
+
+        function enterRecallPhase() {
+            state.phase = 'INPUT';
+            playTone('ready');
+
+            if (state.isReversed) {
+                el.phaseBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40';
+                el.phaseBadge.textContent = 'Enter in REVERSE Order';
+                el.feedbackSubtext.textContent = `Type the ${state.digitCount} item${state.digitCount > 1 ? 's' : ''} BACKWARDS (last shown → first shown)`;
+                el.feedbackSubtext.className = 'text-xs sm:text-sm font-semibold text-amber-300 text-center min-h-[20px]';
+            } else {
+                el.phaseBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-indigo-500/15 text-indigo-300 border border-indigo-500/30';
+                el.phaseBadge.textContent = 'Enter in FORWARD Order';
+                el.feedbackSubtext.textContent = `Repeat the ${state.digitCount} item${state.digitCount > 1 ? 's' : ''} in exact order (first → last)`;
+                el.feedbackSubtext.className = 'text-xs sm:text-sm font-medium text-slate-400 text-center min-h-[20px]';
+            }
+
+            el.seqProgressText.textContent = `${state.digitCount} item${state.digitCount > 1 ? 's' : ''}`;
+
+            el.digitPresenter.classList.add('hidden');
+            el.recallContainer.classList.remove('hidden');
+            el.recallContainer.classList.add('flex');
+
+            if (SpeechRecognitionAPI) {
+                el.speechHint.textContent = state.isReversed
+                    ? 'Tap Speak to say items in REVERSE order'
+                    : 'Tap Speak to say items in FORWARD order';
+            }
+
+            renderInputSlots();
+            setKeypadEnabled(true);
+        }
+
+        function getExpectedSequence() {
+            return state.isReversed
+                ? [...state.currentSequence].reverse()
+                : [...state.currentSequence];
+        }
+
+        function renderInputSlots(revealComparison = false) {
+            el.digitSlots.innerHTML = '';
+            const expectedSeq = getExpectedSequence();
+
+            for (let i = 0; i < state.digitCount; i++) {
+                const slot = document.createElement('div');
+                const enteredVal = state.userInput[i];
+                const expectedVal = expectedSeq[i];
+
+                const sizeClass = state.digitCount >= 8
+                    ? 'w-10 h-12 text-xl rounded-xl'
+                    : 'w-12 h-14 sm:w-14 sm:h-16 text-2xl sm:text-3xl rounded-2xl';
+
+                if (!revealComparison) {
+                    const isFilled = enteredVal !== undefined;
+                    const isCurrent = i === state.userInput.length && state.phase === 'INPUT';
+                    const activeBorder = state.isReversed ? 'border-amber-400/80' : 'border-indigo-400/70';
+                    const filledBorder = state.isReversed ? 'border-amber-400' : 'border-sky-400';
+
+                    slot.className = `${sizeClass} font-mono font-bold flex items-center justify-center border-2 transition-all ${
+                        isFilled
+                            ? `bg-slate-800 ${filledBorder} text-white shadow-[0_0_12px_rgba(56,189,248,0.2)]`
+                            : isCurrent
+                                ? `bg-slate-950 ${activeBorder} text-slate-500 animate-pulse`
+                                : 'bg-slate-950/60 border-slate-800 text-slate-600'
+                    }`;
+                    slot.textContent = isFilled ? enteredVal : '•';
+                } else {
+                    const isMatch = enteredVal === expectedVal;
+                    slot.className = `${sizeClass} font-mono font-bold flex flex-col items-center justify-center border-2 ${
+                        isMatch
+                            ? 'bg-emerald-500/15 border-emerald-500 text-emerald-300'
+                            : 'bg-rose-500/15 border-rose-500 text-rose-300'
+                    }`;
+                    slot.innerHTML = `
+                        <span>${enteredVal !== undefined ? enteredVal : '–'}</span>
+                        ${!isMatch ? `<span class="text-[10px] leading-none text-slate-300 font-sans mt-0.5">(${expectedVal})</span>` : ''}
+                    `;
+                }
+
+                el.digitSlots.appendChild(slot);
+            }
+        }
+
+        function handleItemEntry(char) {
+            if (state.phase !== 'INPUT') return;
+            if (!isCharAllowedInMode(char)) return;
+            if (state.userInput.length >= state.digitCount) return;
+
+            playTone('tap');
+            state.userInput.push(char);
+            renderInputSlots();
+
+            if (state.userInput.length === state.digitCount) {
+                stopSpeechInput();
+                schedule(() => evaluateAttempt(), 180, state.sessionToken);
+            }
+        }
+
+        function handleBackspace() {
+            if (state.phase !== 'INPUT') return;
+            if (state.userInput.length === 0) return;
+
+            playTone('tap');
+            state.userInput.pop();
+            renderInputSlots();
+        }
+
+        function evaluateAttempt() {
+            if (state.phase !== 'INPUT') return;
+            if (state.userInput.length < state.digitCount) return;
+
+            stopSpeechInput();
+            state.phase = 'FEEDBACK';
+            setKeypadEnabled(false);
+
+            const expectedSeq = getExpectedSequence();
+            const expectedStr = expectedSeq.join('');
+            const enteredStr = state.userInput.join('');
+            const isCorrect = expectedStr === enteredStr;
+
+            state.history.push({
+                digitCount: state.digitCount,
+                trial: state.trialInLevel,
+                shown: state.currentSequence.join(''),
+                expected: expectedStr,
+                entered: enteredStr,
+                isReversed: state.isReversed,
+                correct: isCorrect
+            });
+
+            renderInputSlots(true);
+
+            if (isCorrect) {
+                playTone('correct');
+                state.roundsPassed++;
+
+                el.stageCard.classList.add('border-emerald-500/60', 'bg-emerald-950/20');
+                el.phaseBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+                el.phaseBadge.textContent = 'Correct!';
+                el.feedbackSubtext.textContent = state.isReversed
+                    ? `Spot on! Shown: ${state.currentSequence.join(' ')} → Reversed: ${expectedSeq.join(' ')}`
+                    : `Spot on! Sequence: ${expectedSeq.join(' ')}`;
+                el.feedbackSubtext.className = 'text-xs sm:text-sm font-semibold text-emerald-300 text-center';
+
+                if (state.trialInLevel === 1) {
+                    state.trialInLevel = 2;
+                } else {
+                    state.maxCompletedDigits = Math.max(state.maxCompletedDigits, state.digitCount);
+                    state.digitCount++;
+                    state.trialInLevel = 1;
+                }
+
+                updateHUD();
+                schedule(() => beginRound(), 1150, state.sessionToken);
+
+            } else {
+                playTone('wrong');
+                state.mistakes++;
+                updateHUD();
+
+                el.stageCard.classList.add('border-rose-500/60', 'bg-rose-950/20', 'animate-shake');
+                el.phaseBadge.className = 'px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-rose-500/20 text-rose-300 border border-rose-500/40';
+                el.phaseBadge.textContent = `Mistake ${state.mistakes} of 2`;
+                el.feedbackSubtext.textContent = state.isReversed
+                    ? `Shown: ${state.currentSequence.join(' ')} • Expected Rev: ${expectedSeq.join(' ')} • You: ${state.userInput.join(' ')}`
+                    : `Expected: ${expectedSeq.join(' ')} • You: ${state.userInput.join(' ')}`;
+                el.feedbackSubtext.className = 'text-xs sm:text-sm font-semibold text-rose-300 text-center';
+
+                if (state.mistakes >= 2) {
+                    schedule(() => endGame(), 1550, state.sessionToken);
+                } else {
+                    if (state.trialInLevel === 1) {
+                        state.trialInLevel = 2;
+                    } else {
+                        state.maxCompletedDigits = Math.max(state.maxCompletedDigits, state.digitCount);
+                        state.digitCount++;
+                        state.trialInLevel = 1;
+                    }
+                    schedule(() => beginRound(), 1550, state.sessionToken);
+                }
+            }
+        }
+
+        function endGame() {
+            clearAllTimers();
+            state.phase = 'GAMEOVER';
+
+            saveSessionToHistory(state.maxCompletedDigits);
+
+            const dirText = state.isReversed ? 'Reverse Order' : 'Forward Order';
+            el.gameoverModeBadge.textContent = `${CHARSET_LABELS[state.charSet]} • ${dirText}`;
+            el.gameoverOrderNote.textContent = state.isReversed
+                ? 'Shown → Expected Reverse vs. Your Input'
+                : 'Shown vs. Your Input';
+
+            el.finalMaxScore.textContent = state.maxCompletedDigits;
+            el.finalLevelReached.textContent = state.digitCount;
+            el.finalRoundsPassed.textContent = state.roundsPassed;
+
+            el.historyLogList.innerHTML = '';
+            if (state.history.length === 0) {
+                el.historyLogList.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">No sequences completed in this session.</p>';
+            } else {
+                state.history.forEach(item => {
+                    const row = document.createElement('div');
+                    row.className = `flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm ${
+                        item.correct
+                            ? 'bg-slate-950/70 border-slate-800'
+                            : 'bg-rose-950/25 border-rose-500/30'
+                    }`;
+
+                    const targetDisplay = item.isReversed
+                        ? `Shown: <span class="text-slate-400">${item.shown.split('').join(' ')}</span> → Rev: <strong class="text-white">${item.expected.split('').join(' ')}</strong>`
+                        : `Shown: <strong class="text-white">${item.expected.split('').join(' ')}</strong>`;
+
+                    row.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono text-[11px] px-2 py-0.5 rounded-md bg-slate-800 text-slate-300">
+                                ${item.digitCount} #${item.trial}
+                            </span>
+                            <span class="font-mono text-slate-300">${targetDisplay}</span>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="font-mono ${item.correct ? 'text-emerald-400' : 'text-rose-400'}">
+                                You: <strong>${item.entered.split('').join(' ')}</strong>
+                            </span>
+                            ${item.correct
+                                ? '<span class="text-emerald-400 font-bold">✓</span>'
+                                : '<span class="text-rose-400 font-bold">✕</span>'}
+                        </div>
+                    `;
+                    el.historyLogList.appendChild(row);
+                });
+            }
+
+            switchView('GAMEOVER');
+        }
+
+        // ==========================================
+        // 9. UI SYNC, MODALS & EVENT LISTENERS
+        // ==========================================
+        function switchView(viewName) {
+            el.viewStart.classList.add('hidden');
+            el.viewGame.classList.add('hidden');
+            el.viewGame.classList.remove('flex');
+            el.viewGameover.classList.add('hidden');
+            el.viewGameover.classList.remove('flex');
+
+            if (viewName === 'START') {
+                el.viewStart.classList.remove('hidden');
+            } else if (viewName === 'GAME') {
+                el.viewGame.classList.remove('hidden');
+                el.viewGame.classList.add('flex');
+            } else if (viewName === 'GAMEOVER') {
+                el.viewGameover.classList.remove('hidden');
+                el.viewGameover.classList.add('flex');
+            }
+        }
+
+        function updateModeUI() {
+            el.charsetBtns.forEach(btn => {
+                const isSelected = btn.getAttribute('data-charset') === state.charSet;
+                if (isSelected) {
+                    btn.className = 'charset-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all bg-sky-500/20 text-sky-300 border border-sky-500/40 cursor-pointer';
+                } else {
+                    btn.className = 'charset-btn flex-1 py-1.5 px-2 rounded-lg text-xs font-semibold transition-all text-slate-400 hover:text-slate-200 border border-transparent cursor-pointer';
+                }
+            });
+
+            if (state.isReversed) {
+                el.toggleDirectionBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-2 bg-amber-500/20 border-amber-500/40 text-amber-300 hover:bg-amber-500/30 cursor-pointer shrink-0';
+                el.directionIcon.style.transform = 'rotate(180deg)';
+                el.directionLabel.textContent = 'Order: Reverse';
+
+                el.hudDirectionPill.className = 'px-2.5 py-1.5 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center gap-1 text-xs font-bold text-amber-300';
+                el.hudDirectionArrow.textContent = '←';
+                el.hudDirectionText.textContent = 'Reverse';
+
+                el.ruleDirectionDesc.innerHTML = '<strong>Reverse Order:</strong> Enter the sequence <strong>backwards</strong> from last to first (e.g., <code class="text-sky-300 font-mono">1 2 6 2</code> → <code class="text-amber-300 font-mono">2 6 2 1</code>).';
+            } else {
+                el.toggleDirectionBtn.className = 'px-3.5 py-2 rounded-xl text-xs font-bold border transition-all flex items-center gap-2 bg-sky-500/15 border-sky-500/40 text-sky-300 hover:bg-sky-500/25 cursor-pointer shrink-0';
+                el.directionIcon.style.transform = 'rotate(0deg)';
+                el.directionLabel.textContent = 'Order: Forward';
+
+                el.hudDirectionPill.className = 'px-2.5 py-1.5 rounded-xl bg-sky-500/15 border border-sky-500/30 flex items-center gap-1 text-xs font-bold text-sky-300';
+                el.hudDirectionArrow.textContent = '→';
+                el.hudDirectionText.textContent = 'Forward';
+
+                el.ruleDirectionDesc.innerHTML = '<strong>Forward Order:</strong> Enter the sequence in the <strong>exact order</strong> presented (e.g., <code class="text-sky-300 font-mono">1 2 6 2</code> → <code class="text-emerald-300 font-mono">1 2 6 2</code>).';
+            }
+
+            el.startModeSummary.textContent = `${CHARSET_LABELS[state.charSet]} • ${state.isReversed ? 'Reverse Order' : 'Forward Order'}`;
+        }
+
+        function updateHUD() {
+            el.hudDigitCount.textContent = state.digitCount;
+            el.hudTrial.textContent = `${state.trialInLevel}/2`;
+
+            const dots = el.hudStrikes.children;
+            for (let i = 0; i < 2; i++) {
+                if (i < state.mistakes) {
+                    dots[i].className = 'w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)] transition-all';
+                } else {
+                    dots[i].className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.6)] transition-all';
+                }
+            }
+            updateHistoryBadge();
+        }
+
+        function updateHistoryBadge() {
+            const entries = getPrunedHistory();
+            el.hudHistoryCount.textContent = entries.length;
+        }
+
+        function renderStoredHistoryModal() {
+            const entries = getPrunedHistory();
+            updateHistoryBadge();
+            el.storedHistoryContainer.innerHTML = '';
+
+            if (entries.length === 0) {
+                el.storedHistoryContainer.innerHTML = `
+                    <div class="text-center py-10 px-4 border border-dashed border-slate-800 rounded-2xl">
+                        <p class="text-sm font-medium text-slate-400">No recorded sessions in the last 7 days.</p>
+                        <p class="text-xs text-slate-500 mt-1">Complete a practice session to log your timestamp, mode, and score here.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            entries.forEach(entry => {
+                const isRev = entry.direction === 'Reverse';
+                const card = document.createElement('div');
+                card.className = 'bg-slate-950/80 border border-slate-800 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2';
+
+                card.innerHTML = `
+                    <div class="space-y-1">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">
+                                ${entry.characterType}
+                            </span>
+                            <span class="px-2 py-0.5 rounded-md text-[11px] font-bold ${
+                                isRev
+                                    ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                                    : 'bg-indigo-500/15 text-indigo-300 border border-indigo-500/30'
+                            }">
+                                ${isRev ? '← Reverse' : '→ Forward'}
+                            </span>
+                        </div>
+                        <div class="text-[11px] text-slate-400 font-mono">
+                            ${entry.timestamp}
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <span class="text-[10px] uppercase tracking-wider text-slate-500 block font-semibold">Max Span</span>
+                        <span class="font-mono font-extrabold text-2xl text-emerald-400">${entry.score}</span>
+                    </div>
+                `;
+                el.storedHistoryContainer.appendChild(card);
+            });
+        }
+
+        function setKeypadEnabled(enabled) {
+            el.dynamicKeypadContainer.querySelectorAll('button').forEach(btn => {
+                btn.disabled = !enabled;
+            });
+            if (el.micBtn) el.micBtn.disabled = !enabled;
+            el.keypadSection.style.opacity = enabled ? '1' : '0.55';
+        }
+
+        el.charsetBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const selected = btn.getAttribute('data-charset');
+                if (state.charSet === selected) return;
+                state.charSet = selected;
+                updateModeUI();
+                renderAdaptiveKeypad();
+
+                if (state.phase === 'PRESENTING' || state.phase === 'INPUT' || state.phase === 'FEEDBACK') {
+                    startNewGame();
+                }
+            });
+        });
+
+        el.toggleDirectionBtn.addEventListener('click', () => {
+            state.isReversed = !state.isReversed;
+            updateModeUI();
+
+            if (state.phase === 'PRESENTING' || state.phase === 'INPUT' || state.phase === 'FEEDBACK') {
+                startNewGame();
+            }
+        });
+
+        el.paceSlider.addEventListener('input', (e) => {
+            state.paceMs = parseInt(e.target.value, 10);
+            el.paceLabel.textContent = `${(state.paceMs / 1000).toFixed(1)}s`;
+        });
+
+        el.toggleVoiceBtn.addEventListener('click', () => {
+            state.voiceEnabled = !state.voiceEnabled;
+            if (state.voiceEnabled) {
+                el.toggleVoiceBtn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 bg-sky-500/15 border-sky-500/40 text-sky-300 hover:bg-sky-500/25 cursor-pointer';
+                el.voiceIconOn.classList.remove('hidden');
+                el.voiceIconOff.classList.add('hidden');
+                el.voiceStatusText.textContent = 'Voice: ON';
+            } else {
+                resetSpeechQueue();
+                el.toggleVoiceBtn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 bg-slate-800 border-slate-700 text-slate-400 hover:bg-slate-700/80 cursor-pointer';
+                el.voiceIconOn.classList.add('hidden');
+                el.voiceIconOff.classList.remove('hidden');
+                el.voiceStatusText.textContent = 'Voice: OFF';
+            }
+        });
+
+        el.testVoiceBtn.addEventListener('click', runVoiceTest);
+
+        el.toggleBlindBtn.addEventListener('click', () => {
+            state.blindMode = !state.blindMode;
+            if (state.blindMode) {
+                el.toggleBlindBtn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 bg-indigo-500/20 border-indigo-500/40 text-indigo-300 hover:bg-indigo-500/30 cursor-pointer';
+                el.blindStatusText.textContent = 'Audio Only';
+                if (!state.voiceEnabled) {
+                    el.toggleVoiceBtn.click();
+                }
+            } else {
+                el.toggleBlindBtn.className = 'px-2.5 py-1.5 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700/80 cursor-pointer';
+                el.blindStatusText.textContent = 'Visual + Audio';
+            }
+        });
+
+        el.openRulesBtn.addEventListener('click', () => {
+            el.rulesModal.classList.remove('hidden');
+            el.rulesModal.classList.add('flex');
+        });
+        const closeRules = () => {
+            el.rulesModal.classList.add('hidden');
+            el.rulesModal.classList.remove('flex');
+        };
+        el.closeRulesBtn.addEventListener('click', closeRules);
+        el.gotItRulesBtn.addEventListener('click', closeRules);
+        el.rulesModal.addEventListener('click', (e) => {
+            if (e.target === el.rulesModal) closeRules();
+        });
+
+        const openHistoryModal = () => {
+            renderStoredHistoryModal();
+            el.historyModal.classList.remove('hidden');
+            el.historyModal.classList.add('flex');
+        };
+        const closeHistoryModal = () => {
+            el.historyModal.classList.add('hidden');
+            el.historyModal.classList.remove('flex');
+        };
+        el.openHistoryBtn.addEventListener('click', openHistoryModal);
+        el.viewSavedHistoryBtn.addEventListener('click', openHistoryModal);
+        el.closeHistoryBtn.addEventListener('click', closeHistoryModal);
+        el.doneHistoryBtn.addEventListener('click', closeHistoryModal);
+        el.historyModal.addEventListener('click', (e) => {
+            if (e.target === el.historyModal) closeHistoryModal();
+        });
+        el.clearHistoryBtn.addEventListener('click', () => {
+            localStorage.removeItem(STORAGE_KEY);
+            renderStoredHistoryModal();
+        });
+
+        el.startGameBtn.addEventListener('click', startNewGame);
+        el.playAgainBtn.addEventListener('click', startNewGame);
+        el.abortGameBtn.addEventListener('click', () => {
+            endGame();
+        });
+
+        if (el.micBtn && recognition) {
+            el.micBtn.addEventListener('click', () => {
+                if (state.phase !== 'INPUT') return;
+                if (speechRecognitionDisabled) {
+                    el.speechHint.textContent = 'Speech unavailable. Use the keypad to answer.';
+                    return;
+                }
+                if (state.isListening || state.keepListening) {
+                    stopSpeechInput();
+                    el.speechHint.textContent = 'Mic stopped. Tap Speak to resume or use keypad.';
+                } else {
+                    startSpeechInput();
+                }
+            });
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (state.phase !== 'INPUT') return;
+            if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+            const upperKey = e.key.toUpperCase();
+            if (/^[0-9A-Z]$/.test(upperKey) && isCharAllowedInMode(upperKey)) {
+                e.preventDefault();
+                handleItemEntry(upperKey);
+            } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                e.preventDefault();
+                handleBackspace();
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                evaluateAttempt();
+            }
+        });
+
+        updateModeUI();
+        renderAdaptiveKeypad();
+        updateHUD();
+    </script>
+</body>
+</html>
